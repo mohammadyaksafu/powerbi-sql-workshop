@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 04 · Joins, subqueries and views — Power BI with SQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/deck.css">
+<style>
+  /* ---------- Day 04 styles (built on Day 02/03 vocabulary) ---------- */
+
+  code, pre, .code, .sol, .mini, .tbl td.num, .null { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+  /* Title slide */
+  .title-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 2; }
+  .title-wrap .day-tag { display: inline-flex; align-items: center; gap: 14px; margin-top: 34px; font-size: 24px; color: #D6DEEC; }
+  .title-wrap .day-tag b { background: var(--yellow); color: var(--navy); padding: 6px 14px; border-radius: 8px; font-size: 18px; letter-spacing: .08em; }
+  .author { margin-top: 26px; font-size: 18px; color: #8FA0BD; }
+  .deco-join { position: absolute; right: 150px; top: 230px; width: 360px; height: 230px; z-index: 1; }
+  .deco-join .ring { position: absolute; top: 0; width: 230px; height: 230px; border-radius: 50%; border: 3px solid rgba(255,255,255,.28); }
+  .deco-join .ring.r1 { left: 0; }
+  .deco-join .ring.r2 { left: 130px; border-color: var(--yellow); }
+  .active .deco-join .ring { animation: fade 1.1s var(--ease) both; }
+  .active .deco-join .ring.r1 { animation-delay: .4s; } .active .deco-join .ring.r2 { animation-delay: .7s; }
+
+  /* Roadmap */
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; width: 100%; }
+  .phase { border-radius: 18px; padding: 22px; background: #fff; border: 1px solid var(--line); }
+  .phase h3 { font-size: 20px; }
+  .phase .days { font-size: 14px; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
+  .phase.sql { border-top: 6px solid var(--blue); }
+  .phase.pbi { border-top: 6px solid var(--orange); }
+  .phase.des { border-top: 6px solid var(--teal); }
+  .dayrow { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; }
+  .dayrow b { font-size: 13px; width: 52px; flex: none; }
+  .sql .dayrow b { color: var(--blue); } .pbi .dayrow b { color: var(--orange); } .des .dayrow b { color: var(--teal); }
+  .dayrow.done { color: var(--muted); }
+  .dayrow.done::after { content: "✓"; margin-left: auto; color: var(--ok); font-weight: 800; }
+  .dayrow.now { background: var(--yellow-l); margin: 0 -12px; padding: 9px 12px; border-radius: 10px; border-top-color: transparent; font-weight: 700; }
+  .here { margin-left: auto; font-size: 11px; font-weight: 800; background: var(--yellow); color: var(--navy); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .active .here { animation: pulse 1.8s ease-out 1.4s infinite; }
+
+  /* Agenda */
+  .agenda { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; width: 100%; }
+  .agenda .card { padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 140px; }
+  .agenda .badge { width: 44px; height: 44px; font-size: 22px; }
+  .agenda .n { font-size: 13px; font-weight: 800; color: var(--blue); }
+  .agenda .t { font-size: 16px; font-weight: 700; line-height: 1.25; }
+  .agenda .part2 .n { color: var(--orange); }
+  .agenda .part2 .badge { background: var(--orange-l); }
+  .legend-row { display: flex; gap: 22px; margin-top: 18px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .legend-row span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--blue); }
+  .legend-row span.o::before { background: var(--orange); }
+
+  /* Section divider */
+  .section { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .section .big-num { font-size: 200px; font-weight: 800; line-height: .9; color: transparent; -webkit-text-stroke: 2px rgba(242,200,17,.55); }
+  .section h2 { font-size: 72px; }
+  .section .topics { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .section .topics span { border: 1px solid #2E4470; color: #D6DEEC; padding: 10px 18px; border-radius: 999px; font-size: 18px; }
+
+  /* Tables */
+  .tbl.sm { font-size: 17px; }
+  .tbl.sm th { font-size: 14px; padding: 9px 16px; }
+  .tbl.sm td { padding: 8px 16px; }
+  .tbl.sm td.num { font-size: 16px; }
+  .tbl.xs { font-size: 15px; border-radius: 12px; }
+  .tbl.xs th { font-size: 13px; padding: 7px 12px; }
+  .tbl.xs td { padding: 5px 12px; }
+  .tbl.xs td.num { font-size: 14px; }
+  .tbl td.null, .null { color: #9AA6B8; font-style: italic; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  .tbl td.pk { background: var(--yellow-l); font-weight: 700; }
+  .tbl td.fk { background: #E8F0FE; font-weight: 700; color: var(--blue); }
+  .tbl tr.more td { color: var(--muted); font-size: 13px; text-align: center; padding: 4px; }
+  .tbl tr.nullrow td { background: #FFF7ED; }
+  .rcount { font-size: 13px; font-weight: 800; color: var(--ok); letter-spacing: .12em; text-transform: uppercase; }
+  .tbl td.hi { background: var(--yellow-l); font-weight: 800; color: var(--navy); }
+  .tbl tr.gA td { background: #E8F0FE; } .tbl tr.gB td { background: #FDEEE6; }
+  .tbl tr.gC td { background: #E3F3F1; } .tbl tr.gD td { background: #FFF6CC; }
+
+  /* Code blocks */
+  .code.sm { font-size: 19px; line-height: 1.65; padding: 34px 30px 24px; border-radius: 16px; }
+  .code.xs { font-size: 16px; line-height: 1.6; padding: 30px 24px 20px; border-radius: 14px; }
+  .code .cm { color: #7F8EA8; font-style: italic; }
+  .code .fn { color: #34D399; }
+  .code .nm { color: #FCA5A5; }
+  .code .line { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
+  .code .ann { font-family: "Inter", sans-serif; font-size: 15px; color: #8FA0BD; white-space: nowrap; }
+  .code .ann b { color: var(--yellow); }
+  .code pre, pre.code { font-family: inherit; white-space: pre; margin: 0; }
+  .two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; width: 100%; align-items: center; }
+  .two.even { grid-template-columns: 1fr 1fr; }
+  .stackv { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Practice */
+  .practice { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; width: 100%; align-items: start; }
+  .practice .col { display: flex; flex-direction: column; gap: 14px; }
+  .col-h { font-size: 14px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .col-h.ex { color: var(--orange); }
+  .practice .card { padding: 18px 22px; }
+  .practice .card.exc { border-left: 5px solid var(--orange); }
+  .practice .q { font-size: 18px; font-weight: 600; line-height: 1.45; }
+  .practice .q > span:first-child { color: var(--blue); font-weight: 800; margin-right: 10px; }
+  .practice .exc .q > span:first-child { color: var(--orange); }
+  .practice .q code { background: var(--blue-l); color: var(--blue); padding: 1px 6px; border-radius: 5px; font-size: 15px; }
+  .ans { margin-top: 12px; font-size: 17px; color: #166534; font-weight: 600; padding: 9px 13px; background: #ECFDF3; border-radius: 10px; line-height: 1.4; }
+  .ans code { font-size: 15px; background: #fff; padding: 0 5px; border-radius: 4px; }
+  .sol { margin-top: 12px; background: var(--navy); color: #E6EDF7; border-radius: 10px; padding: 11px 14px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 15px; line-height: 1.55; white-space: pre; }
+  .sol .kw { color: #60A5FA; font-weight: 700; } .sol .str { color: var(--yellow); } .sol .op { color: #F472B6; } .sol .fn { color: #34D399; }
+  .sol .cm { color: #8FA0BD; font-style: italic; }
+  .hint-t { font-size: 22px; font-weight: 600; color: var(--muted); }
+
+  /* Quiz */
+  .quiz { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+  .quiz .card { padding: 22px 24px; }
+  .quiz .q { font-size: 19px; font-weight: 700; line-height: 1.4; }
+  .quiz .q > span:first-child { color: var(--blue); margin-right: 10px; }
+  .quiz .q code { background: var(--blue-l); color: var(--blue); padding: 1px 6px; border-radius: 5px; font-size: 16px; }
+
+  .dl { display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: #fff; text-decoration: none; padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 16px; margin-top: 14px; }
+  .dl:hover { background: #1D4ED8; }
+
+  /* Rules / concept grids */
+  .rules6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; }
+  .rules6 .card { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .rules6 h3 { font-size: 18px; }
+  .rules6 p { font-size: 15px; color: var(--muted); line-height: 1.45; }
+  .rules6 code { display: block; background: var(--navy); color: #E6EDF7; padding: 8px 12px; border-radius: 8px; font-size: 14px; white-space: pre; }
+  .rules6 code .kw { color: #60A5FA; font-weight: 700; } .rules6 code .str { color: var(--yellow); } .rules6 code .fn { color: #34D399; } .rules6 code .cm { color: #8FA0BD; font-style: italic; }
+  .rules6 .wrong { color: #FCA5A5; }
+
+  /* Gotchas */
+  .gotchas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: 100%; }
+  .gotchas .card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .gotchas h3 { font-size: 19px; }
+  .gotchas p { font-size: 15px; color: var(--muted); line-height: 1.45; }
+  .mini { background: var(--navy); color: #E6EDF7; border-radius: 10px; padding: 10px 14px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 14.5px; line-height: 1.7; white-space: pre; }
+  .mini .kw { color: #60A5FA; font-weight: 700; } .mini .str { color: var(--yellow); } .mini .op { color: #F472B6; } .mini .fn { color: #34D399; }
+  .mini .r { color: #86EFAC; } .mini .x { color: #FCA5A5; } .mini .cm { color: #8FA0BD; font-style: italic; }
+
+  /* Split-apply / join visual */
+  .sac { display: grid; grid-template-columns: auto 70px auto; gap: 16px; width: 100%; align-items: center; justify-content: center; }
+  .sac .arrow { font-size: 34px; color: var(--blue); text-align: center; font-weight: 800; }
+
+  /* Relationship link */
+  .rel { display: grid; grid-template-columns: 1fr 70px 1fr; gap: 10px; width: 100%; align-items: center; }
+  .rel .arrow { text-align: center; color: var(--blue); font-weight: 800; font-size: 15px; line-height: 1.3; }
+  .rel .arrow b { display: block; font-size: 28px; }
+
+  /* Function reference / 2-col tables */
+  .ops { width: 100%; }
+  .ops td { white-space: normal; }
+  .ops td:first-child { font-family: "JetBrains Mono", Consolas, monospace; font-weight: 800; color: var(--blue); font-size: 16px; text-align: left; width: 150px; white-space: nowrap; }
+  .ops td code { font-size: 14px; }
+  .ops td.res { color: var(--ok); font-weight: 700; font-family: "JetBrains Mono", Consolas, monospace; font-size: 14px; }
+
+  /* The four joins (venn) */
+  .joins4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
+  .joins4 .card { padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+  .joins4 svg { display: block; }
+  .joins4 h3 { font-size: 16px; }
+  .joins4 p { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+  .joins4 .card.cross { border-top: 4px solid var(--bad); }
+
+  /* Logical / steps order */
+  .runorder { display: flex; flex-direction: column; gap: 9px; }
+  .runorder .st { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+  .runorder .st b { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+  .runorder .st code { font-weight: 700; font-size: 15px; color: var(--navy); }
+  .runorder .st span { font-size: 14px; color: var(--muted); margin-left: auto; }
+
+  /* Subquery shapes */
+  .shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: 100%; }
+  .shapes .card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .shapes h3 { font-size: 18px; }
+  .shapes p { font-size: 14.5px; color: var(--muted); line-height: 1.45; }
+
+  /* Mistakes */
+  .mist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; }
+  .mist .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .mist h3 { font-size: 16px; }
+  .mist .mini { font-size: 13px; padding: 8px 12px; line-height: 1.6; }
+
+  /* Challenge */
+  .chal { display: grid; grid-template-columns: 330px 1fr; gap: 28px; width: 100%; align-items: start; }
+  .tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tasks .card { padding: 12px 14px; border-left: 5px solid var(--orange); }
+  .tasks .q { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+  .tasks .q > span:first-child { color: var(--orange); font-weight: 800; margin-right: 8px; }
+  .tasks .sol { font-size: 12.5px; padding: 8px 10px; margin-top: 8px; }
+
+  /* Recap */
+  .recap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: 100%; }
+  .recap .card { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+  .recap p { font-size: 17px; line-height: 1.45; }
+  .recap p b { color: var(--blue); }
+  .recap code { font-size: 14px; background: var(--blue-l); color: var(--blue); padding: 1px 6px; border-radius: 5px; }
+
+  /* Homework */
+  .hw { display: grid; grid-template-columns: 1fr 1.25fr; gap: 30px; width: 100%; align-items: start; }
+  .hw ol { list-style: none; counter-reset: h; display: flex; flex-direction: column; gap: 10px; }
+  .hw ol li { counter-increment: h; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 16px 11px 54px; position: relative; font-size: 16px; line-height: 1.4; }
+  .hw ol li::before { content: "H" counter(h); position: absolute; left: 14px; top: 11px; font-weight: 800; color: var(--orange); }
+  .hw .card { padding: 20px 22px; }
+  .hw .card p { font-size: 16px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+  .hw .card ul { margin-top: 10px; padding-left: 20px; font-size: 15px; color: var(--muted); line-height: 1.7; }
+
+  /* Closing */
+  .closing { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; align-items: center; }
+  .next-card { background: rgba(255,255,255,.06); border: 1px solid #2E4470; border-radius: 20px; padding: 30px; }
+  .next-card h3 { font-size: 26px; margin-top: 10px; }
+  .next-card ul { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .next-card li { color: #D6DEEC; font-size: 19px; display: flex; gap: 12px; }
+  .next-card li::before { content: "→"; color: var(--yellow); font-weight: 800; }
+  .floaty { animation: float 4s ease-in-out infinite; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="deck">
+<div class="stage" data-label="Day 04">
+
+  <!-- 1 · Title -->
+  <section class="slide dark">
+    <div class="deco-join" aria-hidden="true">
+      <div class="ring r1"></div><div class="ring r2"></div>
+    </div>
+    <div class="title-wrap">
+      <div class="kicker a" style="--i:0">Leading University · Workshop</div>
+      <h1 class="a" style="--i:1;margin-top:18px">Power BI<br><span class="hl">with SQL</span></h1>
+      <div class="day-tag a" style="--i:3"><b>DAY 04</b> Joins, subqueries and views</div>
+      <div class="author a" style="--i:4">— MD Yak Safu</div>
+    </div>
+  </section>
+
+  <!-- 2 · Roadmap -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">The journey</div>
+    <h2 class="a" style="--i:1">Day 04: the last SQL day — pull many tables together</h2>
+    <div class="body">
+      <div class="phases">
+        <div class="phase sql a" style="--i:2">
+          <h3>SQL foundations</h3><div class="days">Days 1–4</div>
+          <div class="dayrow done"><b>DAY 01</b> Why data &amp; the two tools</div>
+          <div class="dayrow done"><b>DAY 02</b> SELECT &amp; filtering</div>
+          <div class="dayrow done"><b>DAY 03</b> Aggregation &amp; functions</div>
+          <div class="dayrow now"><b>DAY 04</b> Joins, subqueries &amp; views <span class="here">YOU ARE HERE</span></div>
+        </div>
+        <div class="phase pbi a" style="--i:3">
+          <h3>Power BI build</h3><div class="days">Days 5–7</div>
+          <div class="dayrow"><b>DAY 05</b> Connecting &amp; cleaning</div>
+          <div class="dayrow"><b>DAY 06</b> Data modelling</div>
+          <div class="dayrow"><b>DAY 07</b> DAX basics</div>
+        </div>
+        <div class="phase des a" style="--i:4">
+          <h3>Design &amp; insight</h3><div class="days">Days 8–10</div>
+          <div class="dayrow"><b>DAY 08</b> Dashboard design</div>
+          <div class="dayrow"><b>DAY 09</b> Build on a given problem</div>
+          <div class="dayrow"><b>DAY 10</b> Analysis in Power BI</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Day 03 recall -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Warm-up · remember Day 03?</div>
+    <h2 class="a" style="--i:1">Four quick questions <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="quiz">
+        <div class="card a" style="--i:2"><div class="q"><span>Q1</span>Which clause gives "one row per group"?</div><div class="ans frag"><code>GROUP BY</code> — one summary row per group.</div></div>
+        <div class="card a" style="--i:3"><div class="q"><span>Q2</span>Filter groups → which clause? Filter rows → which?</div><div class="ans frag">Groups: <code>HAVING</code>. Rows: <code>WHERE</code>.</div></div>
+        <div class="card a" style="--i:4"><div class="q"><span>Q3</span>Does <code>AVG(cgpa)</code> include NULLs?</div><div class="ans frag">No — aggregates ignore NULL. It divides by 11, not 12.</div></div>
+        <div class="card a" style="--i:5"><div class="q"><span>Q4</span>So far everything came from <b>one</b> table. What if the answer lives in two?</div><div class="ans frag">That's today: <b>JOIN</b> tables on their keys, then <b>subqueries</b> and <b>views</b>.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · Today's plan -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Today's plan</div>
+    <h2 class="a" style="--i:1">12 topics: combine tables, then query inside a query</h2>
+    <div class="body" style="flex-direction:column;align-items:stretch;justify-content:center;gap:0">
+      <div class="agenda">
+        <div class="card a pop" style="--i:2"><div class="badge">🔗</div><div class="n">01</div><div class="t">Why join (keys)</div></div>
+        <div class="card a pop" style="--i:3"><div class="badge">🎯</div><div class="n">02</div><div class="t">INNER JOIN</div></div>
+        <div class="card a pop" style="--i:4"><div class="badge">⬅️</div><div class="n">03</div><div class="t">LEFT JOIN</div></div>
+        <div class="card a pop" style="--i:5"><div class="badge">🔄</div><div class="n">04</div><div class="t">RIGHT / FULL / CROSS</div></div>
+        <div class="card a pop" style="--i:6"><div class="badge">📊</div><div class="n">05</div><div class="t">Join + aggregate</div></div>
+        <div class="card a pop" style="--i:7"><div class="badge">⚠️</div><div class="n">06</div><div class="t">Join pitfalls</div></div>
+        <div class="card part2 a pop" style="--i:8"><div class="badge">🔎</div><div class="n">07</div><div class="t">Scalar subquery</div></div>
+        <div class="card part2 a pop" style="--i:9"><div class="badge">📦</div><div class="n">08</div><div class="t">IN subquery</div></div>
+        <div class="card part2 a pop" style="--i:10"><div class="badge">🔁</div><div class="n">09</div><div class="t">EXISTS / correlated</div></div>
+        <div class="card part2 a pop" style="--i:11"><div class="badge">🧱</div><div class="n">10</div><div class="t">Derived table</div></div>
+        <div class="card part2 a pop" style="--i:12"><div class="badge">👓</div><div class="n">11</div><div class="t">Views</div></div>
+        <div class="card part2 a pop" style="--i:13"><div class="badge">🧩</div><div class="n">12</div><div class="t">Put it together</div></div>
+      </div>
+      <div class="legend-row a fade" style="--i:14"><span>Part 1 · Joining tables</span><span class="o">Part 2 · Subqueries &amp; views</span><span style="margin-left:auto">Every topic ends with questions ❓ and an exercise 🛠️</span></div>
+    </div>
+  </section>
+
+  <!-- 5 · Part 1 divider -->
+  <section class="slide dark">
+    <div class="section">
+      <div class="big-num a fade" style="--i:0">01</div>
+      <div class="kicker a" style="--i:1">Part one</div>
+      <h2 class="a" style="--i:2">Joining tables</h2>
+      <div class="topics">
+        <span class="a" style="--i:3">Why join</span><span class="a" style="--i:4">INNER JOIN</span>
+        <span class="a" style="--i:5">LEFT JOIN</span><span class="a" style="--i:6">RIGHT / FULL / CROSS</span>
+        <span class="a" style="--i:7">Join + aggregate</span><span class="a" style="--i:8">Pitfalls</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · The two tables -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Our data today</div>
+    <h2 class="a" style="--i:1">Two tables, linked by a <span class="blue">key</span></h2>
+    <div class="body">
+      <div class="rel">
+        <div class="tbl-wrap a left" style="--i:2">
+          <div class="tbl-title">Departments <span class="rcount" style="color:var(--muted)">5 rows</span></div>
+          <table class="tbl xs">
+            <tr><th>dept_code <span class="key">PK</span></th><th>dept_name</th><th>building</th></tr>
+            <tr><td class="pk">SWE</td><td>Software Engineering</td><td>A</td></tr>
+            <tr><td class="pk">CSE</td><td>Computer Science</td><td>A</td></tr>
+            <tr><td class="pk">EEE</td><td>Electrical Engineering</td><td>B</td></tr>
+            <tr><td class="pk">BBA</td><td>Business Administration</td><td>C</td></tr>
+            <tr class="nullrow"><td class="pk">ARCH</td><td>Architecture</td><td>D</td></tr>
+          </table>
+          <div style="font-size:13px;color:var(--muted)">ARCH has <b>no students yet</b> — watch it later.</div>
+        </div>
+        <div class="arrow a fade" style="--i:4">1 ⟶ many<b>🔗</b>on the<br>dept code</div>
+        <div class="tbl-wrap a right" style="--i:3">
+          <div class="tbl-title">Students <span class="rcount" style="color:var(--muted)">12 rows (from Day 02)</span></div>
+          <table class="tbl xs">
+            <tr><th>student_id <span class="key">PK</span></th><th>name</th><th>department <span class="key fk">FK</span></th><th>cgpa</th></tr>
+            <tr><td class="num">101</td><td>Rahim</td><td class="fk">SWE</td><td class="num">3.75</td></tr>
+            <tr><td class="num">102</td><td>Karim</td><td class="fk">CSE</td><td class="num">3.60</td></tr>
+            <tr><td class="num">106</td><td>Farhana</td><td class="fk">EEE</td><td class="num">3.45</td></tr>
+            <tr><td class="num">104</td><td>Tania</td><td class="fk">BBA</td><td class="num">3.20</td></tr>
+            <tr class="more"><td colspan="4">⋮ 8 more students</td></tr>
+          </table>
+          <div style="font-size:13px;color:var(--muted)"><span class="fk" style="padding:1px 5px;border-radius:4px">department</span> points to a <span class="pk" style="padding:1px 5px;border-radius:4px">dept_code</span>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · 01 Why join -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">01</span> Why join</div>
+    <h2 class="a" style="--i:1">A join follows the <span class="blue">FK → PK</span> link</h2>
+    <div class="body">
+      <div class="two even">
+        <div class="stackv">
+          <div class="card a left" style="--i:2;padding:18px 22px"><h3 style="font-size:19px">🧩 The problem</h3><p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5">Students stores <code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">SWE</code>, not "Software Engineering". The full name &amp; building live in <b>Departments</b>.</p></div>
+          <div class="card a left" style="--i:3;padding:18px 22px"><h3 style="font-size:19px">🔗 The fix</h3><p style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.5">A <b>JOIN</b> matches each student's <code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">department</code> (FK) to a <code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">dept_code</code> (PK) and glues the rows side by side.</p></div>
+        </div>
+        <div class="code xs a right" style="--i:4">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> s.name, s.department,
+       d.dept_name, d.building
+<span class="kw">FROM</span> Students <span class="nm">s</span>
+<span class="kw">JOIN</span> Departments <span class="nm">d</span>
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6"><span style="color:var(--yellow);font-weight:700">ON</span> says <b style="color:#fff">which columns must match</b>. <span style="color:#FCA5A5">s</span> and <span style="color:#FCA5A5">d</span> are short <b style="color:#fff">aliases</b> for the tables.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · 01 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">01</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Why join: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>What does the <code>ON</code> clause decide?</div><div class="ans frag">Which columns must match for two rows to be joined — here FK = PK.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>Why write <code>s.name</code> and <code>d.dept_name</code>?</div><div class="ans frag">Table aliases keep columns unambiguous and the query short.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Which column in Students is the foreign key, and what does it point to?</div><div class="sol frag"><span class="cm">department (FK)</span>
+<span class="cm">-> Departments.dept_code (PK)</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Join the tables; show name + building.</div><div class="sol frag"><span class="kw">SELECT</span> s.name, d.building
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d
+  <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · 02 INNER JOIN -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">02</span> INNER JOIN</div>
+    <h2 class="a" style="--i:1">INNER JOIN = only rows that <span class="blue">match on both sides</span></h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1fr 1.1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> s.name, d.dept_name, d.building
+<span class="kw">FROM</span> Students s
+<span class="kw">INNER JOIN</span> Departments d
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6"><b style="color:#fff">INNER</b> is the default — <code style="color:#fff">JOIN</code> alone means INNER. Architecture has no students, so it <b style="color:var(--yellow)">does not appear</b>.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 12 rows (all students matched)</div>
+          <table class="tbl sm">
+            <tr><th>name</th><th>dept_name</th><th>building</th></tr>
+            <tr><td>Rahim</td><td>Software Engineering</td><td>A</td></tr>
+            <tr><td>Karim</td><td>Computer Science</td><td>A</td></tr>
+            <tr><td>Farhana</td><td>Electrical Engineering</td><td>B</td></tr>
+            <tr><td>Tania</td><td>Business Administration</td><td>C</td></tr>
+            <tr class="more"><td colspan="3">⋮ 8 more · Architecture excluded</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · 02 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">02</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">INNER JOIN: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Why doesn't Architecture show up in an INNER JOIN?</div><div class="ans frag">It has no matching student row, and INNER keeps only matches on both sides.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>Is <code>JOIN</code> the same as <code>INNER JOIN</code>?</div><div class="ans frag">Yes — <code>JOIN</code> means INNER by default.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Show each student's name and the building they study in.</div><div class="sol frag"><span class="kw">SELECT</span> s.name, d.building
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d
+  <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;  <span class="cm">-- 12</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Only students in Building A.</div><div class="sol frag"><span class="kw">SELECT</span> s.name
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">WHERE</span> d.building <span class="op">=</span> <span class="str">'A'</span>;  <span class="cm">-- 8 (SWE+CSE)</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · 03 LEFT JOIN -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">03</span> LEFT JOIN</div>
+    <h2 class="a" style="--i:1">LEFT JOIN keeps <span class="blue">every left row</span> — matched or not</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1fr 1.1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> d.dept_name, s.name
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6">Departments is the <b style="color:#fff">left</b> table, so all 5 stay. Architecture has no match → its student columns come back <b style="color:var(--yellow)">NULL</b>.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 13 rows · Architecture kept</div>
+          <table class="tbl sm">
+            <tr><th>dept_name</th><th>name</th></tr>
+            <tr><td>Software Engineering</td><td>Rahim</td></tr>
+            <tr><td>Software Engineering</td><td>Nusrat</td></tr>
+            <tr><td>Computer Science</td><td>Karim</td></tr>
+            <tr class="nullrow"><td>Architecture</td><td class="null">NULL</td></tr>
+            <tr class="more"><td colspan="2">⋮ one row per matching student</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:6;margin-top:12px;text-align:center;font-size:17px;font-weight:600">Use LEFT JOIN for "<b>show everyone, even with nothing to match</b>" — e.g. every department, including empty ones.</div>
+  </section>
+
+  <!-- 12 · 03 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">03</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">LEFT JOIN: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>In <code>A LEFT JOIN B</code>, which table keeps all its rows?</div><div class="ans frag">The left one, <b>A</b>. Unmatched B columns become NULL.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>How do you list departments that have <b>no</b> students?</div><div class="ans frag">LEFT JOIN, then <code>WHERE s.student_id IS NULL</code> → Architecture.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>List every department and a student in it (NULL if none).</div><div class="sol frag"><span class="kw">SELECT</span> d.dept_name, s.name
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s
+  <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Only the departments with no students.</div><div class="sol frag"><span class="kw">SELECT</span> d.dept_name
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">WHERE</span> s.student_id <span class="kw">IS NULL</span>;  <span class="cm">-- ARCH</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · 04 The four joins -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">04</span> RIGHT / FULL / CROSS</div>
+    <h2 class="a" style="--i:1">The join family at a glance</h2>
+    <div class="body" style="flex-direction:column;align-items:stretch;justify-content:center;gap:18px">
+      <div class="joins4">
+        <div class="card a pop" style="--i:2">
+          <svg width="120" height="66" viewBox="0 0 120 66"><defs><clipPath id="inL"><circle cx="46" cy="33" r="28"/></clipPath></defs><circle cx="46" cy="33" r="28" fill="none" stroke="#2563EB" stroke-width="2"/><circle cx="74" cy="33" r="28" fill="none" stroke="#2563EB" stroke-width="2"/><circle cx="74" cy="33" r="28" fill="#2563EB" clip-path="url(#inL)"/></svg>
+          <h3>INNER</h3><p>Only rows that match on both sides.</p>
+        </div>
+        <div class="card a pop" style="--i:3">
+          <svg width="120" height="66" viewBox="0 0 120 66"><circle cx="46" cy="33" r="28" fill="#2563EB"/><circle cx="74" cy="33" r="28" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
+          <h3>LEFT</h3><p>All of the left + matches from the right.</p>
+        </div>
+        <div class="card a pop" style="--i:4">
+          <svg width="120" height="66" viewBox="0 0 120 66"><circle cx="74" cy="33" r="28" fill="#2563EB"/><circle cx="46" cy="33" r="28" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
+          <h3>RIGHT</h3><p>All of the right + matches from the left.</p>
+        </div>
+        <div class="card a pop" style="--i:5">
+          <svg width="120" height="66" viewBox="0 0 120 66"><circle cx="46" cy="33" r="28" fill="#2563EB"/><circle cx="74" cy="33" r="28" fill="#2563EB"/></svg>
+          <h3>FULL</h3><p>Everything from both — matched or not.</p>
+        </div>
+      </div>
+      <div class="two even" style="width:100%">
+        <div class="card a left" style="--i:6;padding:14px 18px"><h3 style="font-size:17px">🔁 RIGHT = LEFT, flipped</h3><p style="font-size:14px;color:var(--muted);margin-top:4px;line-height:1.45"><code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">A RIGHT JOIN B</code> is the same as <code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">B LEFT JOIN A</code>. Most people just use LEFT.</p></div>
+        <div class="card cross a right" style="--i:7;padding:14px 18px"><h3 style="font-size:17px">⚠️ CROSS JOIN = every pair</h3><p style="font-size:14px;color:var(--muted);margin-top:4px;line-height:1.45">No <code>ON</code>. 12 students × 5 departments = <b>60 rows</b>. Usually a mistake!</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · 04 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">04</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Join family: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Rewrite <code>Students RIGHT JOIN Departments</code> as a LEFT JOIN.</div><div class="ans frag"><code>Departments LEFT JOIN Students</code> — flip the table order.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>You forgot the <code>ON</code> clause. How many rows come back?</div><div class="ans frag">A CROSS JOIN: 12 × 5 = <b>60</b> rows. Always write <code>ON</code>.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Keep every department even with no students — two ways.</div><div class="sol frag"><span class="cm">-- (a)</span> Departments <span class="kw">LEFT JOIN</span> Students
+<span class="cm">-- (b)</span> Students <span class="kw">RIGHT JOIN</span> Departments</div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Which join would you pick for "list all students, matched department or not"?</div><div class="sol frag"><span class="kw">Students</span> <span class="kw">LEFT JOIN</span> Departments
+<span class="cm">-- here all 12 match anyway</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · 05 Join + aggregate -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">05</span> Join + aggregate</div>
+    <h2 class="a" style="--i:1">Join first, then GROUP BY the joined rows</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1fr 1.05fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> d.dept_name,
+       <span class="fn">COUNT</span>(s.student_id) <span class="kw">AS</span> students,
+       <span class="fn">ROUND</span>(<span class="fn">AVG</span>(s.cgpa),2) <span class="kw">AS</span> avg_cgpa
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code
+<span class="kw">GROUP BY</span> d.dept_name;</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6"><span style="color:#34D399">COUNT(s.student_id)</span> ignores the NULL row, so Architecture is honestly <b style="color:var(--yellow)">0</b> — not 1.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ one row per department</div>
+          <table class="tbl sm">
+            <tr><th>dept_name</th><th>students</th><th>avg_cgpa</th></tr>
+            <tr><td>Software Engineering</td><td class="num">4</td><td class="num">3.58</td></tr>
+            <tr><td>Computer Science</td><td class="num">4</td><td class="num">3.43</td></tr>
+            <tr><td>Electrical Engineering</td><td class="num">2</td><td class="num">3.50</td></tr>
+            <tr><td>Business Administration</td><td class="num">2</td><td class="num">2.90</td></tr>
+            <tr class="nullrow"><td>Architecture</td><td class="num hi">0</td><td class="null">NULL</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · 05 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">05</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Join + aggregate: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Why <code>COUNT(s.student_id)</code> and not <code>COUNT(*)</code> here?</div><div class="ans frag"><code>COUNT(*)</code> counts the NULL row too → Architecture would wrongly show 1.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>If we used INNER JOIN instead, what changes?</div><div class="ans frag">Architecture vanishes — only 4 rows come back.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Students per building.</div><div class="sol frag"><span class="kw">SELECT</span> d.building, <span class="fn">COUNT</span>(s.student_id) <span class="kw">AS</span> n
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">GROUP BY</span> d.building;  <span class="cm">-- A 8, B 2, C 2, D 0</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Average CGPA per department name, highest first.</div><div class="sol frag"><span class="kw">SELECT</span> d.dept_name, <span class="fn">AVG</span>(s.cgpa) <span class="kw">AS</span> a
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">GROUP BY</span> d.dept_name <span class="kw">ORDER BY</span> a <span class="kw">DESC</span>;</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · 06 Join pitfalls -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">06</span> Join pitfalls</div>
+    <h2 class="a" style="--i:1">Six traps that bite beginners</h2>
+    <div class="body">
+      <div class="rules6">
+        <div class="card a pop" style="--i:2"><h3>1 · Missing ON</h3><p>No <code>ON</code> = CROSS JOIN = every pair (60 rows).</p></div>
+        <div class="card a pop" style="--i:3"><h3>2 · Ambiguous column</h3><code><span class="wrong">SELECT student_id …</span>
+<span class="cm">-- in both tables?</span>
+<span class="str">s.student_id</span>  <span class="cm">-- qualify it</span></code></div>
+        <div class="card a pop" style="--i:4"><h3>3 · Filter kills LEFT JOIN</h3><code><span class="cm">-- turns LEFT into INNER:</span>
+<span class="kw">WHERE</span> s.cgpa <span class="op">&gt;</span> 3
+<span class="cm">-- keep it in the ON instead</span></code></div>
+        <div class="card a pop" style="--i:5"><h3>4 · COUNT(*) on LEFT JOIN</h3><p>Counts the NULL row as 1. Use <code>COUNT(col)</code>.</p></div>
+        <div class="card a pop" style="--i:6"><h3>5 · Forgetting aliases</h3><p>Long queries get unreadable. Always alias: <code>Students s</code>.</p></div>
+        <div class="card a pop" style="--i:7"><h3>6 · Fan-out (double counting)</h3><p>Join to a "many" table and <code>SUM</code> can double up. Check your row count.</p></div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:9;margin-top:14px;text-align:center;font-size:17px;font-weight:600">Habit: alias every table, qualify every column, and always run it once to <b style="background:var(--yellow-l);padding:2px 8px;border-radius:6px">check the row count</b>.</div>
+  </section>
+
+  <!-- 18 · 06 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">06</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Pitfalls: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>A LEFT JOIN suddenly drops the unmatched rows. Likely cause?</div><div class="ans frag">A condition on the right table sits in <code>WHERE</code> — move it into <code>ON</code>.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>SSMS says "Ambiguous column name". Fix?</div><div class="ans frag">Qualify it with the table alias, e.g. <code>d.dept_code</code>.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Keep Architecture but only its students with cgpa &gt; 3 — where does the filter go?</div><div class="sol frag"><span class="kw">LEFT JOIN</span> Students s
+  <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+  <span class="kw">AND</span> s.cgpa <span class="op">&gt;</span> 3   <span class="cm">-- in the ON!</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Count the rows of <code>Students, Departments</code> with no ON.</div><div class="sol frag"><span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>)
+<span class="kw">FROM</span> Students, Departments;  <span class="cm">-- 60!</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 19 · Part 2 divider -->
+  <section class="slide dark">
+    <div class="section">
+      <div class="big-num a fade" style="--i:0">02</div>
+      <div class="kicker a" style="--i:1">Part two</div>
+      <h2 class="a" style="--i:2">Subqueries &amp; views</h2>
+      <div class="topics">
+        <span class="a" style="--i:3">Scalar subquery</span><span class="a" style="--i:4">IN subquery</span>
+        <span class="a" style="--i:5">EXISTS / correlated</span><span class="a" style="--i:6">Derived table</span>
+        <span class="a" style="--i:7">Views</span><span class="a" style="--i:8">All together</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · Subquery intro -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Part 2 · the big idea</div>
+    <h2 class="a" style="--i:1">A subquery is a <span class="blue">query inside a query</span></h2>
+    <div class="body">
+      <div class="shapes">
+        <div class="card a pop" style="--i:2"><h3>🔎 Returns one value</h3><p>A single number or text. Use it with <code>= &gt; &lt;</code>.</p><div class="mini"><span class="kw">WHERE</span> cgpa <span class="op">&gt;</span>
+  (<span class="kw">SELECT</span> <span class="fn">AVG</span>(cgpa)…)</div></div>
+        <div class="card a pop" style="--i:3"><h3>📦 Returns a list</h3><p>A column of values. Use it with <code>IN</code>.</p><div class="mini"><span class="kw">WHERE</span> department <span class="kw">IN</span>
+  (<span class="kw">SELECT</span> dept_code…)</div></div>
+        <div class="card a pop" style="--i:4"><h3>🧱 Returns a table</h3><p>A whole result. Use it in <code>FROM</code> as a derived table.</p><div class="mini"><span class="kw">FROM</span> (<span class="kw">SELECT</span> … ) <span class="kw">AS</span> t</div></div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:6;margin-top:18px;text-align:center;font-size:18px;font-weight:600">SQL runs the <b>inner</b> query first, then feeds its result to the <b>outer</b> query.</div>
+  </section>
+
+  <!-- 21 · 07 Scalar subquery -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">07</span> Scalar subquery</div>
+    <h2 class="a" style="--i:1">Compare each row to a <span class="blue">whole-table</span> number</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.1fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> name, cgpa
+<span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> cgpa <span class="op">&gt;</span> (<span class="kw">SELECT</span> <span class="fn">AVG</span>(cgpa)
+                <span class="kw">FROM</span> Students);</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6">The inner query returns one number (<b style="color:var(--yellow)">3.39</b>). You can't put <code style="color:#fff">AVG()</code> directly in WHERE — but a subquery can.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 6 above-average students</div>
+          <table class="tbl sm">
+            <tr><th>name</th><th>cgpa</th></tr>
+            <tr><td>Rahim</td><td class="num">3.75</td></tr>
+            <tr><td>Nusrat</td><td class="num">3.90</td></tr>
+            <tr><td>Karim</td><td class="num">3.60</td></tr>
+            <tr><td>Farhana</td><td class="num">3.45</td></tr>
+            <tr><td>Sumaiya</td><td class="num">3.98</td></tr>
+            <tr><td>Mim</td><td class="num">3.55</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22 · 07 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">07</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Scalar subquery: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Why not just write <code>WHERE cgpa &gt; AVG(cgpa)</code>?</div><div class="ans frag">WHERE runs before grouping — it can't call an aggregate. A subquery computes it first.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>What must a scalar subquery return?</div><div class="ans frag">Exactly <b>one</b> value (one row, one column).</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Students with the highest CGPA in the whole table.</div><div class="sol frag"><span class="kw">SELECT</span> name, cgpa
+<span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> cgpa <span class="op">=</span> (<span class="kw">SELECT</span> <span class="fn">MAX</span>(cgpa)
+                <span class="kw">FROM</span> Students);  <span class="cm">-- Sumaiya</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Students below the average credits.</div><div class="sol frag"><span class="kw">SELECT</span> name, credits
+<span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> credits <span class="op">&lt;</span> (<span class="kw">SELECT</span> <span class="fn">AVG</span>(credits)
+                   <span class="kw">FROM</span> Students);</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · 08 IN subquery -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">08</span> IN subquery</div>
+    <h2 class="a" style="--i:1">Match a row against a <span class="blue">list</span> the inner query builds</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.1fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> name, department
+<span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> department <span class="kw">IN</span> (
+    <span class="kw">SELECT</span> dept_code
+    <span class="kw">FROM</span> Departments
+    <span class="kw">WHERE</span> building <span class="op">=</span> <span class="str">'A'</span>);</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6">Inner query → the list <span style="color:var(--yellow)">('SWE','CSE')</span>. Outer query keeps students whose department is in it.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 8 students in Building A</div>
+          <table class="tbl sm">
+            <tr><th>name</th><th>department</th></tr>
+            <tr><td>Rahim</td><td>SWE</td></tr>
+            <tr><td>Karim</td><td>CSE</td></tr>
+            <tr><td>Nusrat</td><td>SWE</td></tr>
+            <tr><td>Sakib</td><td>CSE</td></tr>
+            <tr class="more"><td colspan="2">⋮ 4 more (all SWE / CSE)</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:6;margin-top:12px;text-align:center;font-size:17px;font-weight:600">Often the same answer as a JOIN — reach for <b>IN</b> when you only need to <b>filter</b>, not show the other table's columns.</div>
+  </section>
+
+  <!-- 24 · 08 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">08</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">IN subquery: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Why <code>IN</code> and not <code>=</code> here?</div><div class="ans frag">The subquery returns several values; <code>=</code> needs exactly one, <code>IN</code> accepts a list.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>JOIN or IN — which if you don't need the department columns?</div><div class="ans frag">Either works; <code>IN</code> is often cleaner for pure filtering.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Students in departments located in Building B.</div><div class="sol frag"><span class="kw">SELECT</span> name <span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> department <span class="kw">IN</span>
+  (<span class="kw">SELECT</span> dept_code <span class="kw">FROM</span> Departments
+   <span class="kw">WHERE</span> building <span class="op">=</span> <span class="str">'B'</span>);  <span class="cm">-- EEE: 2</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Departments that <b>have</b> students, using <code>IN</code>.</div><div class="sol frag"><span class="kw">SELECT</span> dept_name <span class="kw">FROM</span> Departments
+<span class="kw">WHERE</span> dept_code <span class="kw">IN</span>
+  (<span class="kw">SELECT</span> department <span class="kw">FROM</span> Students);  <span class="cm">-- not ARCH</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 25 · 09 EXISTS / correlated -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">09</span> EXISTS / correlated</div>
+    <h2 class="a" style="--i:1">A subquery that <span class="blue">reruns for each outer row</span></h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.1fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> d.dept_name
+<span class="kw">FROM</span> Departments d
+<span class="kw">WHERE</span> <span class="kw">EXISTS</span> (
+    <span class="kw">SELECT</span> 1 <span class="kw">FROM</span> Students s
+    <span class="kw">WHERE</span> s.department <span class="op">=</span> d.dept_code);</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6">The inner query mentions <span style="color:#FCA5A5">d.dept_code</span> from the outer — that's <b style="color:#fff">correlated</b>. <code style="color:#fff">EXISTS</code> = "is there at least one match?"</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 4 departments with students</div>
+          <table class="tbl sm">
+            <tr><th>dept_name</th></tr>
+            <tr><td>Software Engineering</td></tr>
+            <tr><td>Computer Science</td></tr>
+            <tr><td>Electrical Engineering</td></tr>
+            <tr><td>Business Administration</td></tr>
+            <tr class="more"><td>NOT EXISTS → Architecture</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:6;margin-top:12px;text-align:center;font-size:17px;font-weight:600"><code style="background:var(--yellow-l);padding:2px 8px;border-radius:6px">NOT EXISTS</code> flips it: departments with no students at all → <b>Architecture</b>.</div>
+  </section>
+
+  <!-- 26 · 09 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">09</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">EXISTS: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>What makes a subquery "correlated"?</div><div class="ans frag">It refers to a column from the outer query, so it runs once per outer row.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>What does <code>EXISTS</code> return?</div><div class="ans frag">TRUE/FALSE — whether the inner query found at least one row.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Departments with <b>no</b> students.</div><div class="sol frag"><span class="kw">SELECT</span> dept_name <span class="kw">FROM</span> Departments d
+<span class="kw">WHERE</span> <span class="kw">NOT EXISTS</span>
+  (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> Students s
+   <span class="kw">WHERE</span> s.department<span class="op">=</span>d.dept_code); <span class="cm">-- ARCH</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Departments that have a student with cgpa ≥ 3.9.</div><div class="sol frag"><span class="kw">SELECT</span> dept_name <span class="kw">FROM</span> Departments d
+<span class="kw">WHERE</span> <span class="kw">EXISTS</span>
+  (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> Students s
+   <span class="kw">WHERE</span> s.department<span class="op">=</span>d.dept_code
+     <span class="kw">AND</span> s.cgpa <span class="op">&gt;=</span> 3.9); <span class="cm">-- SWE, CSE</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 27 · 10 Derived table -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">10</span> Derived table</div>
+    <h2 class="a" style="--i:1">Put a query in <span class="blue">FROM</span> and treat it like a table</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.15fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> department, student_count
+<span class="kw">FROM</span> (
+    <span class="kw">SELECT</span> department,
+           <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> student_count
+    <span class="kw">FROM</span> Students
+    <span class="kw">GROUP BY</span> department
+) <span class="kw">AS</span> t
+<span class="kw">WHERE</span> student_count <span class="op">&gt;</span> 2;</pre>
+          <div style="margin-top:12px;font-family:Inter,sans-serif;font-size:14px;color:#B8C4D9;line-height:1.6">The inner query makes a mini-table <span style="color:#FCA5A5">t</span>. The outer query filters it — a clean way to "filter an aggregate" without HAVING.</div>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 2 big departments</div>
+          <table class="tbl sm">
+            <tr><th>department</th><th>student_count</th></tr>
+            <tr><td>SWE</td><td class="num">4</td></tr>
+            <tr><td>CSE</td><td class="num">4</td></tr>
+          </table>
+          <div style="font-size:14px;color:var(--muted);line-height:1.5;margin-top:4px">A derived table <b>must</b> have an alias (<code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">AS t</code>).</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 28 · 10 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">10</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Derived table: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>What's required after a subquery in <code>FROM</code>?</div><div class="ans frag">An alias, e.g. <code>) AS t</code>. Without it, SQL errors.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>Could topic 10's query be done with HAVING?</div><div class="ans frag">Yes — <code>GROUP BY department HAVING COUNT(*) &gt; 2</code>. Derived tables shine when you need to join or re-aggregate the result.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>From a per-department average, keep only those above 3.4.</div><div class="sol frag"><span class="kw">SELECT</span> * <span class="kw">FROM</span> (
+  <span class="kw">SELECT</span> department,
+    <span class="fn">AVG</span>(cgpa) <span class="kw">AS</span> a
+  <span class="kw">FROM</span> Students <span class="kw">GROUP BY</span> department
+) t <span class="kw">WHERE</span> a <span class="op">&gt;</span> 3.4;  <span class="cm">-- SWE, EEE, CSE</span></div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>How many departments have more than 2 students? (count the rows)</div><div class="sol frag"><span class="kw">SELECT</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="kw">FROM</span> (
+  <span class="kw">SELECT</span> department <span class="kw">FROM</span> Students
+  <span class="kw">GROUP BY</span> department
+  <span class="kw">HAVING</span> <span class="fn">COUNT</span>(<span class="op">*</span>) <span class="op">&gt;</span> 2
+) t;  <span class="cm">-- 2</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 29 · 11 Views -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">11</span> Views</div>
+    <h2 class="a" style="--i:1">A view is a <span class="blue">saved query</span> you use like a table</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.1fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">CREATE VIEW</span> vStudentDept <span class="kw">AS</span>
+<span class="kw">SELECT</span> s.student_id, s.name, s.cgpa,
+       d.dept_name, d.building
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;
+
+<span class="cm">-- then use it like a table:</span>
+<span class="kw">SELECT</span> name, dept_name
+<span class="kw">FROM</span> vStudentDept
+<span class="kw">WHERE</span> building <span class="op">=</span> <span class="str">'A'</span>;</pre>
+        </div>
+        <div class="stackv a right" style="--i:4">
+          <div class="card" style="padding:16px 18px"><h3 style="font-size:18px">💾 Stores the query, not the data</h3><p style="font-size:15px;color:var(--muted);margin-top:6px;line-height:1.45">It always reflects the latest rows. No copy is made.</p></div>
+          <div class="card" style="padding:16px 18px"><h3 style="font-size:18px">♻️ Write the join once</h3><p style="font-size:15px;color:var(--muted);margin-top:6px;line-height:1.45">Reuse it everywhere — great for Power BI, which can read a view like any table.</p></div>
+          <div class="card" style="padding:16px 18px"><h3 style="font-size:18px">🔧 Manage it</h3><p style="font-size:15px;color:var(--muted);margin-top:6px;line-height:1.45"><code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">ALTER VIEW</code> to change, <code style="background:var(--blue-l);color:var(--blue);padding:1px 5px;border-radius:5px">DROP VIEW</code> to remove.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 30 · 11 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">11</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Views: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Does a view store a copy of the data?</div><div class="ans frag">No — it stores the SELECT. It re-runs and shows current data each time.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>Why are views handy for Power BI?</div><div class="ans frag">Power BI connects to a view like a table — the join logic lives in one place.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Create a view of students with their department name.</div><div class="sol frag"><span class="kw">CREATE VIEW</span> vStudentDept <span class="kw">AS</span>
+<span class="kw">SELECT</span> s.name, s.cgpa, d.dept_name, d.building
+<span class="kw">FROM</span> Students s <span class="kw">JOIN</span> Departments d
+  <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code;</div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Use the view: Building-A students, best CGPA first.</div><div class="sol frag"><span class="kw">SELECT</span> name, cgpa <span class="kw">FROM</span> vStudentDept
+<span class="kw">WHERE</span> building <span class="op">=</span> <span class="str">'A'</span>
+<span class="kw">ORDER BY</span> cgpa <span class="kw">DESC</span>;</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 31 · JOIN vs subquery -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Same answer, two ways</div>
+    <h2 class="a" style="--i:1">JOIN or subquery — how to choose</h2>
+    <div class="body">
+      <div class="two even">
+        <div class="card a left" style="--i:2;padding:20px 24px">
+          <h3 style="font-size:20px">🔗 Use a JOIN when…</h3>
+          <p style="font-size:15px;color:var(--muted);margin-top:8px;line-height:1.5">…you want <b>columns from both</b> tables in the result.</p>
+          <div class="mini" style="margin-top:12px"><span class="kw">SELECT</span> s.name, d.dept_name
+<span class="kw">FROM</span> Students s
+<span class="kw">JOIN</span> Departments d
+  <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">WHERE</span> d.building<span class="op">=</span><span class="str">'A'</span>;</div>
+        </div>
+        <div class="card a right" style="--i:3;padding:20px 24px">
+          <h3 style="font-size:20px">🔎 Use a subquery when…</h3>
+          <p style="font-size:15px;color:var(--muted);margin-top:8px;line-height:1.5">…you only need to <b>filter</b> one table by another.</p>
+          <div class="mini" style="margin-top:12px"><span class="kw">SELECT</span> name
+<span class="kw">FROM</span> Students
+<span class="kw">WHERE</span> department <span class="kw">IN</span>
+  (<span class="kw">SELECT</span> dept_code
+   <span class="kw">FROM</span> Departments
+   <span class="kw">WHERE</span> building<span class="op">=</span><span class="str">'A'</span>);</div>
+        </div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:5;margin-top:14px;text-align:center;font-size:17px;font-weight:600">Both list the 8 Building-A students. The JOIN can also <b>show</b> the department name; the subquery just filters.</div>
+  </section>
+
+  <!-- 32 · 12 Put it together -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">12</span> Put it together</div>
+    <h2 class="a" style="--i:1">Join + aggregate + filter + sort</h2>
+    <div class="body">
+      <div class="two" style="grid-template-columns:1.1fr 1fr">
+        <div class="code xs a left" style="--i:2">
+          <div class="dots"><i></i><i></i><i></i></div>
+<pre><span class="kw">SELECT</span> d.dept_name, d.building,
+       <span class="fn">COUNT</span>(s.student_id) <span class="kw">AS</span> students,
+       <span class="fn">ROUND</span>(<span class="fn">AVG</span>(s.cgpa),2) <span class="kw">AS</span> avg_cgpa
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s
+     <span class="kw">ON</span> s.department <span class="op">=</span> d.dept_code
+<span class="kw">GROUP BY</span> d.dept_name, d.building
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(s.student_id) <span class="op">&gt;</span> 0
+<span class="kw">ORDER BY</span> avg_cgpa <span class="kw">DESC</span>;</pre>
+        </div>
+        <div class="tbl-wrap a right" style="--i:4">
+          <div class="rcount">✓ 4 rows · ARCH dropped by HAVING</div>
+          <table class="tbl sm">
+            <tr><th>dept_name</th><th>bld</th><th>students</th><th>avg</th></tr>
+            <tr><td>Software Engineering</td><td>A</td><td class="num">4</td><td class="num hi">3.58</td></tr>
+            <tr><td>Electrical Engineering</td><td>B</td><td class="num">2</td><td class="num hi">3.50</td></tr>
+            <tr><td>Computer Science</td><td>A</td><td class="num">4</td><td class="num">3.43</td></tr>
+            <tr><td>Business Administration</td><td>C</td><td class="num">2</td><td class="num">2.90</td></tr>
+          </table>
+          <div style="font-size:14px;color:var(--muted);line-height:1.5;margin-top:4px">Everything from the SQL phase in one query: Day 02 filtering, Day 03 grouping, Day 04 joining.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 33 · 12 Practice -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0"><span class="num">12</span> Check &amp; practice</div>
+    <h2 class="a" style="--i:1">Put it together: your turn <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="practice">
+        <div class="col">
+          <div class="col-h a" style="--i:2">❓ Questions</div>
+          <div class="card a" style="--i:3"><div class="q"><span>Q1</span>Which clause removed Architecture from the result?</div><div class="ans frag"><code>HAVING COUNT(s.student_id) &gt; 0</code> — it drops the empty group.</div></div>
+          <div class="card a" style="--i:4"><div class="q"><span>Q2</span>Why can <code>ORDER BY avg_cgpa</code> use the alias?</div><div class="ans frag">ORDER BY runs last, after SELECT built the alias.</div></div>
+        </div>
+        <div class="col">
+          <div class="col-h ex a" style="--i:2">🛠️ Exercise · in SSMS</div>
+          <div class="card exc a" style="--i:5"><div class="q"><span>E1</span>Per building: student count and average CGPA, best first.</div><div class="sol frag"><span class="kw">SELECT</span> d.building,
+  <span class="fn">COUNT</span>(s.student_id) <span class="kw">AS</span> n,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(s.cgpa),2) <span class="kw">AS</span> a
+<span class="kw">FROM</span> Departments d
+<span class="kw">LEFT JOIN</span> Students s <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code
+<span class="kw">GROUP BY</span> d.building <span class="kw">ORDER BY</span> a <span class="kw">DESC</span>;</div></div>
+          <div class="card exc a" style="--i:6"><div class="q"><span>E2</span>Only buildings whose average CGPA tops 3.4.</div><div class="sol frag"><span class="cm">-- add to E1:</span>
+<span class="kw">GROUP BY</span> d.building
+<span class="kw">HAVING</span> <span class="fn">AVG</span>(s.cgpa) <span class="op">&gt;</span> 3.4;</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 34 · Common mistakes -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Putting it together</div>
+    <h2 class="a" style="--i:1">Six mistakes everyone makes (once)</h2>
+    <div class="body">
+      <div class="mist">
+        <div class="card a pop" style="--i:2"><h3>1 · No ON clause</h3><div class="mini"><span class="x">FROM A, B      -- 60 rows</span>
+<span class="r">FROM A JOIN B ON …</span></div></div>
+        <div class="card a pop" style="--i:3"><h3>2 · Unqualified column</h3><div class="mini"><span class="x">SELECT student_id …</span>
+<span class="r">SELECT s.student_id …</span></div></div>
+        <div class="card a pop" style="--i:4"><h3>3 · LEFT filter in WHERE</h3><div class="mini"><span class="x">LEFT JOIN … WHERE s.x=1</span>
+<span class="r">LEFT JOIN … ON … AND s.x=1</span></div></div>
+        <div class="card a pop" style="--i:5"><h3>4 · = with a list subquery</h3><div class="mini"><span class="x">WHERE dept = (SELECT …many)</span>
+<span class="r">WHERE dept IN (SELECT …)</span></div></div>
+        <div class="card a pop" style="--i:6"><h3>5 · No alias on derived table</h3><div class="mini"><span class="x">FROM (SELECT …)</span>
+<span class="r">FROM (SELECT …) AS t</span></div></div>
+        <div class="card a pop" style="--i:7"><h3>6 · NOT IN with NULLs</h3><div class="mini"><span class="x">NOT IN (… has NULL)</span>
+<span class="r">use NOT EXISTS</span></div></div>
+      </div>
+    </div>
+    <div class="quote a" style="--i:9;margin-top:14px;text-align:center;font-size:18px;font-weight:600">Golden habit: <b style="background:var(--yellow-l);padding:2px 8px;border-radius:6px">alias tables · qualify columns · check the row count</b>.</div>
+  </section>
+
+  <!-- 35 · Challenge -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Challenge · Students + Departments</div>
+    <h2 class="a" style="--i:1">Use everything from Day 04 <span class="hint-t">(press → for answers)</span></h2>
+    <div class="body">
+      <div class="chal">
+        <div class="stackv a left" style="--i:2">
+          <table class="tbl xs">
+            <tr><th>dept_code</th><th>dept_name</th><th>bld</th></tr>
+            <tr><td>SWE</td><td>Software Engineering</td><td>A</td></tr>
+            <tr><td>CSE</td><td>Computer Science</td><td>A</td></tr>
+            <tr><td>EEE</td><td>Electrical Engineering</td><td>B</td></tr>
+            <tr><td>BBA</td><td>Business Administration</td><td>C</td></tr>
+            <tr class="nullrow"><td>ARCH</td><td>Architecture</td><td>D</td></tr>
+          </table>
+          <div style="font-size:13px;color:var(--muted)">Students: SWE 4 · CSE 4 · EEE 2 · BBA 2 · ARCH 0</div>
+        </div>
+        <div class="tasks">
+          <div class="card a right" style="--i:3"><div class="q"><span>C1</span>Each student with department name + building.</div><div class="sol frag"><span class="kw">FROM</span> Students s <span class="kw">JOIN</span> Departments d
+  <span class="kw">ON</span> s.department<span class="op">=</span>d.dept_code  <span class="cm">-- 12</span></div></div>
+          <div class="card a right" style="--i:4"><div class="q"><span>C2</span>Departments with no students.</div><div class="sol frag"><span class="kw">Departments</span> d <span class="kw">LEFT JOIN</span> Students s …
+<span class="kw">WHERE</span> s.student_id <span class="kw">IS NULL</span>  <span class="cm">-- ARCH</span></div></div>
+          <div class="card a right" style="--i:5"><div class="q"><span>C3</span>Students above the overall average CGPA.</div><div class="sol frag"><span class="kw">WHERE</span> cgpa <span class="op">&gt;</span>
+  (<span class="kw">SELECT</span> <span class="fn">AVG</span>(cgpa) <span class="kw">FROM</span> Students)  <span class="cm">-- 6</span></div></div>
+          <div class="card a right" style="--i:6"><div class="q"><span>C4</span>Student count per building (incl. empty).</div><div class="sol frag"><span class="kw">GROUP BY</span> d.building
+<span class="cm">-- A 8, B 2, C 2, D 0</span></div></div>
+          <div class="card a right" style="--i:7"><div class="q"><span>C5</span>Departments that have a student with cgpa ≥ 3.9.</div><div class="sol frag"><span class="kw">WHERE EXISTS</span> (<span class="kw">SELECT</span> 1 <span class="kw">FROM</span> Students s
+  <span class="kw">WHERE</span> s.department<span class="op">=</span>d.dept_code
+    <span class="kw">AND</span> s.cgpa<span class="op">&gt;=</span>3.9)  <span class="cm">-- SWE, CSE</span></div></div>
+          <div class="card a right" style="--i:8"><div class="q"><span>C6</span>Make a view of Building-A students.</div><div class="sol frag"><span class="kw">CREATE VIEW</span> vBldgA <span class="kw">AS</span>
+<span class="kw">SELECT</span> s.name, d.dept_name <span class="kw">FROM</span> … <span class="kw">WHERE</span> d.building<span class="op">=</span><span class="str">'A'</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 36 · Final quiz -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Final check</div>
+    <h2 class="a" style="--i:1">Can you answer these? <span class="hint-t">(press → to reveal)</span></h2>
+    <div class="body">
+      <div class="quiz">
+        <div class="card a" style="--i:2"><div class="q"><span>Q1</span>INNER vs LEFT JOIN — the key difference?</div><div class="ans frag">LEFT keeps every left row even with no match (NULLs). INNER keeps matches only.</div></div>
+        <div class="card a" style="--i:3"><div class="q"><span>Q2</span>Which join keeps Architecture (no students)?</div><div class="ans frag"><code>Departments LEFT JOIN Students</code> (or Students RIGHT JOIN Departments).</div></div>
+        <div class="card a" style="--i:4"><div class="q"><span>Q3</span>A subquery returns a list. Which operator reads it?</div><div class="ans frag"><code>IN</code> (not <code>=</code>). For "any match", <code>EXISTS</code>.</div></div>
+        <div class="card a" style="--i:5"><div class="q"><span>Q4</span>What is a view, and what does it store?</div><div class="ans frag">A saved SELECT you query like a table. It stores the <b>query</b>, not the data.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 37 · Recap -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Recap</div>
+    <h2 class="a" style="--i:1">What to remember from today</h2>
+    <div class="body">
+      <div class="recap">
+        <div class="card a pop" style="--i:2"><div class="badge">🔗</div><p><b>JOIN</b> matches rows on a key (<code>ON</code>). <b>INNER</b> = matches only; <b>LEFT</b> = keep all left rows, NULLs for no match.</p></div>
+        <div class="card a pop" style="--i:3"><div class="badge">📊</div><p>Join <b>then</b> GROUP BY. Use <code>COUNT(col)</code> on a LEFT JOIN so empty groups count as 0.</p></div>
+        <div class="card a pop" style="--i:4"><div class="badge">⚠️</div><p>Alias tables, qualify columns, always write <code>ON</code>, and check the row count.</p></div>
+        <div class="card part2 a pop" style="--i:5"><div class="badge" style="background:var(--orange-l)">🔎</div><p><b>Subquery</b> = query in a query: scalar (<code>=&gt;&lt;</code>), list (<code>IN</code>), table (<code>FROM … AS t</code>).</p></div>
+        <div class="card part2 a pop" style="--i:6"><div class="badge" style="background:var(--orange-l)">🔁</div><p><b>EXISTS</b> / correlated runs per outer row — great for "has any match?" and <code>NOT EXISTS</code>.</p></div>
+        <div class="card part2 a pop" style="--i:7"><div class="badge" style="background:var(--orange-l)">👓</div><p><b>View</b> = a saved query used like a table. Perfect feed for Power BI.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 38 · Homework -->
+  <section class="slide">
+    <div class="kicker a" style="--i:0">Homework · before Day 05</div>
+    <h2 class="a" style="--i:1">Five queries to finish the SQL phase</h2>
+    <div class="body">
+      <div class="hw">
+        <ol class="a left" style="--i:2">
+          <li>Every student with their department name and building (JOIN).</li>
+          <li>All 5 departments and their student count — including the 0s. <span class="muted">(LEFT JOIN + GROUP BY)</span></li>
+          <li>Students whose CGPA is above <b>their own department's</b> average. <span class="muted">(correlated subquery · 6 students)</span></li>
+          <li>Names of students in departments located in Building A, using a subquery. <span class="muted">(8)</span></li>
+          <li>Create a view <code>vDeptSummary</code> (dept_name, students, avg_cgpa) and select from it.</li>
+        </ol>
+        <div class="stackv">
+          <div class="card a right" style="--i:3">
+            <h3>📄 Everything is in one file</h3>
+            <p>Setup (Students + the new Departments table), every example from these slides, all E1/E2 solutions, the challenge and the homework answers (Part H — try first!).</p>
+            <a class="dl" href="day04_practice.sql" download>⬇ day04_practice.sql</a>
+          </div>
+          <div class="card a right" style="--i:4">
+            <h3>✅ How to check yourself</h3>
+            <ul>
+              <li>Predict the row count before F5 — joins can multiply rows.</li>
+              <li>INNER drops unmatched; LEFT keeps them as NULL.</li>
+              <li>List subquery → <code>IN</code>; single value → <code>=</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 39 · Closing -->
+  <section class="slide dark">
+    <div class="closing">
+      <div>
+        <div class="kicker a" style="--i:0">That's Day 04 — SQL phase complete! 🎉</div>
+        <h1 class="a" style="--i:1;font-size:76px;margin-top:16px;white-space:nowrap">Questions? <span class="floaty">🙋</span></h1>
+        <p class="lead a" style="--i:2">You can now query, summarise and join data. Next we leave SSMS and open <b>Power BI</b>.</p>
+      </div>
+      <div class="next-card a right" style="--i:3">
+        <span class="pill" style="background:var(--yellow);color:var(--navy)">NEXT · DAY 05</span>
+        <h3>Power BI: connecting &amp; cleaning</h3>
+        <ul>
+          <li>Connect Power BI to SQL Server</li>
+          <li>Load tables &amp; views we built</li>
+          <li>Clean &amp; shape data in Power Query</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script src="../assets/deck.js"></script>
+</body>
+</html>
