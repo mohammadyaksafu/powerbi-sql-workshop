@@ -18,6 +18,9 @@
   .title-wrap .day-tag { display: inline-flex; align-items: center; gap: 14px; margin-top: 34px; font-size: 24px; color: #D6DEEC; }
   .title-wrap .day-tag b { background: var(--yellow); color: var(--navy); padding: 6px 14px; border-radius: 8px; font-size: 18px; letter-spacing: .08em; }
   .author { margin-top: 26px; font-size: 18px; color: #8FA0BD; }
+  .dataset-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin-top: 22px; padding: 10px 18px; font-size: 16px; color: var(--navy); text-decoration: none; background: var(--yellow); border-radius: 10px; font-weight: 600; transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+  .dataset-link b { font-family: "JetBrains Mono", Consolas, monospace; font-weight: 700; }
+  .dataset-link:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(242,200,17,.35); }
   .deco-join { position: absolute; right: 150px; top: 230px; width: 360px; height: 230px; z-index: 1; }
   .deco-join .ring { position: absolute; top: 0; width: 230px; height: 230px; border-radius: 50%; border: 3px solid rgba(255,255,255,.28); }
   .deco-join .ring.r1 { left: 0; }
@@ -231,6 +234,7 @@
       <h1 class="a" style="--i:1;margin-top:18px">Power BI<br><span class="hl">with SQL</span></h1>
       <div class="day-tag a" style="--i:3"><b>DAY 04</b> Joins, subqueries and views</div>
       <div class="author a" style="--i:4">— MD Yak Safu</div>
+      <a class="dataset-link a" style="--i:5" href="https://github.com/mohammadyaksafu/powerbi-sql-workshop/blob/main/day-04/day04_dataset.sql">⬇ Dataset: <b>day04_dataset.sql</b> — run this first</a>
     </div>
   </section>
 
