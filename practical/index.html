@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Days 05–08 · Practical — Power BI with SQL</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/deck.css">
+<style>
+.slide { padding: 40px 56px 60px; }
+.concept h2, .step h2 { margin-top: 6px; }
+.step { padding: 20px 28px 52px; }
+.step h2 { font-size: 30px; }
+.step .grid { display: flex; gap: 20px; margin-top: 12px; flex: 1; min-height: 0; }
+.col { width: 856px; flex: none; }
+.shot { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: zoom-in; }
+.layer { position: absolute; }
+.layer img, .zoom img { width: 100%; height: 100%; display: block; }
+.mk { position: absolute; border: 3px solid #E11D48; border-radius: 4px; pointer-events: none; }
+.mk b { position: absolute; right: 100%; top: -3px; background: #E11D48; color: #fff; font: 800 13px/20px Inter, sans-serif; min-width: 20px; text-align: center; border-radius: 4px; font-style: normal; }
+.mk.in b { right: auto; left: -3px; top: -23px; }
+aside { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+aside h4 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+aside ol { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+aside li { display: flex; gap: 8px; font-size: 14.5px; line-height: 1.35; }
+aside li > b { background: #E11D48; color: #fff; width: 20px; height: 20px; flex: none; border-radius: 5px; display: grid; place-items: center; font-size: 12px; }
+.why { background: var(--yellow-l); border-radius: 12px; padding: 12px 14px; }
+.why p { font-size: 14.5px; line-height: 1.45; margin-top: 4px; }
+.tip { background: var(--blue-l); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.4; }
+.dax { margin-top: 10px; background: var(--navy); color: #E6EDF7; border-radius: 10px; padding: 10px 16px; font: 15px/1.45 "JetBrains Mono", Consolas, monospace; white-space: pre-wrap; user-select: text; }
+.cbody { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; }
+.cbody .tbl { align-self: stretch; }
+.cbody .tbl td { white-space: normal; }
+.cards { display: flex; gap: 18px; align-self: stretch; }
+.cards .card { flex: 1; }
+.cards p { margin-top: 10px; font-size: 18px; line-height: 1.5; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-self: stretch; }
+.two .tbl { width: 100%; }
+.big { padding-left: 22px; font-size: 19px; line-height: 1.5; display: flex; flex-direction: column; gap: 12px; }
+.two .dax { margin: 0 0 14px; }
+.note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+.drill { font-size: 17px; }
+.drill summary { cursor: pointer; color: var(--blue); margin-top: 8px; }
+.check { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 30px; font-size: 19px; }
+.check li { cursor: pointer; } .check li::before { content: "☐ "; } .check li.done::before { content: "☑ "; color: var(--ok); }
+.toc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; flex: 1; min-height: 0; }
+.toc .card { padding: 14px; overflow-y: auto; }
+.toc h3 { font-size: 16px; margin-bottom: 4px; }
+.toc a { display: block; font-size: 10.5px; line-height: 1.25; padding: 0; color: var(--ink); text-decoration: none; }
+.toc a:hover { color: var(--blue); }
+.dark a { color: var(--yellow); }
+.section { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.section .big-num { font-size: 180px; font-weight: 800; line-height: .9; color: transparent; -webkit-text-stroke: 2px rgba(242,200,17,.55); }
+.section h2 { font-size: 64px; }
+.topics { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
+.topics span { border: 1px solid #2E4470; color: #D6DEEC; padding: 8px 16px; border-radius: 999px; font-size: 16px; }
+.zoom { position: fixed; inset: 0; background: rgba(5, 10, 25, .94); z-index: 100; display: grid; place-items: center; cursor: zoom-out; }
+.zoom div { position: relative; width: min(98vw, calc(96vh * 1920 / 1029)); aspect-ratio: 1920 / 1029; }
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .deck { display: block; } .stage { width: 1280px; }
+  .slide { overflow: hidden; break-inside: avoid; }
+  .toc .card { overflow: hidden; }
+}
+</style>
+</head>
+<body>
+<div class="deck"><div class="stage" data-label="Practical · Days 05–08">
+<section class="slide dark"><div class="section">
+  <div class="kicker">Practical session · follow along</div>
+  <h1>Days 05–08<br><span class="hl">Power BI, hands on</span></h1>
+  <p class="lead">Connect to SQL → clean → model → DAX → dashboard. Every screenshot is real; the red numbers show what to click, in order.</p>
+  <p class="lead" style="font-size:17px">Click any screenshot to zoom. Press <b>Esc</b> to close. Arrow keys move between slides.</p>
+</div></section>
+<section class="slide"><h2>Contents</h2>
+  <p class="muted" style="margin-top:6px">Click a title to jump. <a href="#3" data-go>Start with computer set up →</a></p>
+  <div class="toc"><div class="card"><h3>Day 05</h3><a href="#5" data-go>Connecting and cleaning</a><a href="#6" data-go>Start: Get data</a><a href="#7" data-go>Choose the Database category</a><a href="#8" data-go>Pick MySQL database</a><a href="#9" data-go>Say where the data is</a><a href="#10" data-go>Writing your own SQL in the connector</a><a href="#11" data-go>Sign in to the database</a><a href="#12" data-go>Pick tables in the Navigator</a><a href="#13" data-go>Import vs DirectQuery</a><a href="#14" data-go>Meet the Power Query Editor</a><a href="#15" data-go>Unpivot the targets table</a><a href="#16" data-go>Check the unpivot</a><a href="#17" data-go>Look at the dirty data</a><a href="#18" data-go>Trim, then Capitalize</a><a href="#19" data-go>Clean text</a><a href="#20" data-go>Replace nulls</a><a href="#21" data-go>Remove duplicate rows</a><a href="#22" data-go>8 rows became 6</a><a href="#23" data-go>Give everything a friendly name</a><a href="#24" data-go>Append vs Merge</a><a href="#25" data-go>Append the two half-year tables</a><a href="#26" data-go>Choose the two tables</a><a href="#27" data-go>Check the append</a><a href="#28" data-go>Merge: add region_id to Targets</a><a href="#29" data-go>Open the merged column</a><a href="#30" data-go>Keep only the key</a><a href="#31" data-go>Remove columns you do not need</a><a href="#32" data-go>Do not load helper tables</a><a href="#33" data-go>Where does the cleaning belong?</a><a href="#34" data-go>Close & Apply</a></div><div class="card"><h3>Day 06</h3><a href="#35" data-go>Data modelling</a><a href="#36" data-go>Fact table and dimension table</a><a href="#37" data-go>Open Model view</a><a href="#38" data-go>Make a calendar table</a><a href="#39" data-go>Type the calendar formula</a><a href="#40" data-go>Calendar table created</a><a href="#41" data-go>Relationships, cardinality and direction</a><a href="#42" data-go>Check relationships</a><a href="#43" data-go>Connect Sales to Calendar</a><a href="#44" data-go>Arrange the star</a><a href="#45" data-go>Mark it as the date table</a><a href="#46" data-go>Choose the date column</a><a href="#47" data-go>Sort Month by MonthNo</a><a href="#48" data-go>Tidy the model for report users</a></div><div class="card"><h3>Day 07</h3><a href="#49" data-go>DAX basics</a><a href="#50" data-go>DAX in one minute</a><a href="#51" data-go>Calculated column vs measure</a><a href="#52" data-go>Create a measure</a><a href="#53" data-go>SUM: Total Sales</a><a href="#54" data-go>SUM: Total Cost</a><a href="#55" data-go>Measures that use measures</a><a href="#56" data-go>DIVIDE: Profit Margin</a><a href="#57" data-go>COUNTROWS: Orders</a><a href="#58" data-go>AVERAGE: Avg Order Value</a><a href="#59" data-go>The six measures to build in the lab</a><a href="#60" data-go>MIN</a><a href="#61" data-go>MAX</a><a href="#62" data-go>COUNT</a><a href="#63" data-go>DISTINCTCOUNT</a><a href="#64" data-go>SUMX and the X functions</a><a href="#65" data-go>CALCULATE: change the filter</a><a href="#66" data-go>REMOVEFILTERS: share of total</a><a href="#67" data-go>Year to date</a><a href="#68" data-go>Previous month</a><a href="#69" data-go>Month-over-month growth</a><a href="#70" data-go>Formatting a measure</a><a href="#71" data-go>Create a calculated column</a><a href="#72" data-go>A row-by-row column</a><a href="#73" data-go>IF: two choices</a><a href="#74" data-go>SWITCH: many choices</a><a href="#75" data-go>RELATED: bring a value from the one side</a><a href="#76" data-go>RELATEDTABLE: count the many side</a></div><div class="card"><h3>Day 08</h3><a href="#77" data-go>Dashboard design</a><a href="#78" data-go>Start with the question, not the canvas</a><a href="#79" data-go>Visual hierarchy, grid and white space</a><a href="#80" data-go>Choose the right visual</a><a href="#81" data-go>Visuals to avoid, and why</a><a href="#82" data-go>Know the report canvas</a><a href="#83" data-go>Add KPI cards</a><a href="#84" data-go>Four KPIs in a row</a><a href="#85" data-go>Line chart: change over time</a><a href="#86" data-go>Bar chart: compare regions</a><a href="#87" data-go>Column chart: compare channels</a><a href="#88" data-go>Table: the detail</a><a href="#89" data-go>Add a slicer</a><a href="#90" data-go>Add a headline</a><a href="#91" data-go>Position by numbers</a><a href="#92" data-go>The finished layout</a><a href="#93" data-go>Titles that say something</a><a href="#94" data-go>Gridlines and snap to grid</a><a href="#95" data-go>Colour with a theme</a><a href="#96" data-go>Use the slicer</a><a href="#97" data-go>Control interactions</a><a href="#98" data-go>Add a second page</a><a href="#99" data-go>Add page navigation</a><a href="#100" data-go>Navigation ready</a><a href="#101" data-go>The Filters pane</a><a href="#102" data-go>Design review checklist</a></div></div></section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">SET UP</span> Understand it</div><h2>Before you start: set up your computer</h2>
+  <p class="lead">The script creates the database, the practice tables and a read-only student user.</p></header>
+  <div class="cbody"><div class="two">
+<ol class="big">
+<li><b>Power BI Desktop</b> (Microsoft Store).</li>
+<li><b>MySQL Server</b> and a client such as MySQL Workbench.</li>
+<li><b>MySQL Connector/NET</b> from dev.mysql.com. Without it, Power BI cannot open the MySQL connector. Restart Power BI after installing.</li>
+<li>Run <a href="mysql_setup.sql">mysql_setup.sql</a> once, as an admin user.</li>
+</ol>
+<div><pre class="dax">mysql -u root -p < mysql_setup.sql</pre>
+<table class="tbl sm"><tr><th>Setting</th><th>Use</th></tr><tr><td>Server</td><td>127.0.0.1 (port 3306 is the default)</td></tr><tr><td>Database</td><td>workshop_sales</td></tr><tr><td>User</td><td>student</td></tr><tr><td>Password</td><td>student123</td></tr></table>
+<p class="note">The screenshots show <code>127.0.0.1:3307</code> because they were taken on a separate test server. On a normal install type <code>127.0.0.1</code>.</p></div>
+</div></div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">SET UP</span> Understand it</div><h2>The road you will walk</h2>
+  <p class="lead">Each tool has one job. Using the right one keeps the report fast and easy to fix.</p></header>
+  <div class="cbody"><div class="cards"><div class="card"><h3>MySQL</h3><p>Where the data lives. SQL answers questions about it.</p></div><div class="card"><h3>Power Query</h3><p>Day 05. Cleans and reshapes data before it loads.</p></div><div class="card"><h3>Data model</h3><p>Day 06. Connects the tables so filters flow.</p></div><div class="card"><h3>DAX</h3><p>Day 07. Calculates the numbers you report.</p></div><div class="card"><h3>Report canvas</h3><p>Day 08. Shows the answer to a human.</p></div></div></div>
+</section>
+<section class="slide dark"><div class="section">
+  <div class="big-num">05</div><h2>Connecting and cleaning</h2><p class="lead">Bring MySQL data into Power BI and make it trustworthy.</p>
+  <div class="topics"><span>Get Data</span><span>Import vs DirectQuery</span><span>Native SQL</span><span>Power Query</span><span>Unpivot</span><span>Append vs Merge</span><span>Close & Apply</span></div>
+</div></section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 1</div><h2>Start: Get data</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:65.365%;top:20.603%;width:8.333%;height:15.646%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_01_start.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d5_01_start.png" alt="Start: Get data"><i class="mk" style="left:559.5px;top:94.5px;width:71.3px;height:71.8px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>Get data from other sources</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The start screen shows only popular sources. MySQL is in the full list.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 2</div><h2>Choose the Database category</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:29.948%;top:30.904%;width:4.427%;height:2.332%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_02_getdata.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_02_getdata.png" alt="Choose the Database category"><i class="mk" style="left:256.4px;top:141.8px;width:37.9px;height:10.7px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>Database</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Connectors are grouped by type. A database connector reads live tables, so <b>Refresh</b> brings new rows. An exported CSV does not.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 3</div><h2>Pick MySQL database</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:42.448%;top:47.619%;width:9.635%;height:2.915%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:60.104%;top:83.771%;width:4.896%;height:3.110%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_03_mysql.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_03_mysql.png" alt="Pick MySQL database"><i class="mk" style="left:363.4px;top:218.5px;width:82.5px;height:13.4px"><b>1</b></i><i class="mk" style="left:514.5px;top:384.3px;width:41.9px;height:14.3px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Select <b>MySQL database</b>.</span></li><li><b>2</b><span>Click <b>Connect</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Each database has its own driver. Our data is in MySQL. For SQL Server you would choose SQL Server database, and the steps are almost the same.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 4</div><h2>Say where the data is</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:28.802%;top:43.343%;width:15.365%;height:3.110%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.802%;top:49.368%;width:15.365%;height:3.110%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.802%;top:54.227%;width:7.135%;height:2.332%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.250%;top:59.670%;width:4.375%;height:3.304%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_04_server.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_04_server.png" alt="Say where the data is"><i class="mk" style="left:246.5px;top:198.8px;width:131.5px;height:14.3px"><b>1</b></i><i class="mk" style="left:246.5px;top:226.5px;width:131.5px;height:14.3px"><b>2</b></i><i class="mk" style="left:246.5px;top:248.8px;width:61.1px;height:10.7px"><b>3</b></i><i class="mk" style="left:524.3px;top:273.7px;width:37.5px;height:15.2px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the <b>Server</b> address.</span></li><li><b>2</b><span>Type the database: <code>workshop_sales</code>.</span></li><li><b>3</b><span><b>Advanced options</b> (next slide).</span></li><li><b>4</b><span>Click <b>OK</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Server = which computer. Database = which set of tables on it. 127.0.0.1 means “this computer”.</p></div>
+      <div class="tip">Normal install: <code>127.0.0.1</code>. The picture uses port 3307.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 5</div><h2>Writing your own SQL in the connector</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:55.199%;width:7.031%;height:1.361%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.802%;top:64.917%;width:42.031%;height:11.856%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.250%;top:85.617%;width:4.375%;height:3.304%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_05_sql.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_05_sql.png" alt="Writing your own SQL in the connector"><i class="mk" style="left:247.4px;top:253.2px;width:60.2px;height:6.2px"><b>1</b></i><i class="mk" style="left:246.5px;top:297.8px;width:359.8px;height:54.4px"><b>2</b></i><i class="mk" style="left:524.3px;top:392.8px;width:37.5px;height:15.2px"><b>3</b></i>
+        </div>
+      </div>
+      <pre class="dax">SELECT region_id, SUM(sales_amount) AS revenue
+FROM vw_fact_sales
+GROUP BY region_id</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Open <b>Advanced options</b>.</span></li><li><b>2</b><span>Type a SQL statement.</span></li><li><b>3</b><span><b>OK</b> would load only the query result.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Use it to filter or group in the database, so less data travels. The cost: Power Query usually cannot push later steps back to the database.</p></div>
+      <div class="tip">For this lab <b>leave the SQL box empty</b>. We need every row.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 6</div><h2>Sign in to the database</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:27.292%;top:35.763%;width:11.042%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:40.365%;top:38.095%;width:15.208%;height:2.721%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:40.365%;top:44.509%;width:15.208%;height:2.624%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:62.083%;top:67.055%;width:3.958%;height:2.527%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_06_login.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_06_login.png" alt="Sign in to the database"><i class="mk" style="left:233.6px;top:164.1px;width:94.5px;height:21.4px"><b>1</b></i><i class="mk" style="left:345.5px;top:174.8px;width:130.2px;height:12.5px"><b>2</b></i><i class="mk" style="left:345.5px;top:204.2px;width:130.2px;height:12.0px"><b>3</b></i><i class="mk" style="left:531.4px;top:307.6px;width:33.9px;height:11.6px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Choose the <b>Database</b> tab (not Windows).</span></li><li><b>2</b><span>User name: <code>student</code>.</span></li><li><b>3</b><span>Password: <code>student123</code>.</span></li><li><b>4</b><span>Click <b>Connect</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>MySQL has its own users. A read-only account can look but cannot change or delete data.</p></div>
+      <div class="tip">An “unencrypted connection” question may appear for a local server. OK is fine for this practice database.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 7</div><h2>Pick tables in the Navigator</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:24.896%;top:26.725%;width:13.125%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:43.906%;top:16.035%;width:33.698%;height:67.541%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:65.938%;top:87.658%;width:5.990%;height:2.721%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_07_navigator.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_07_navigator.png" alt="Pick tables in the Navigator"><i class="mk" style="left:213.1px;top:122.6px;width:112.4px;height:8.9px"><b>1</b></i><i class="mk" style="left:375.8px;top:73.6px;width:288.5px;height:309.9px"><b>2</b></i><i class="mk" style="left:564.4px;top:402.1px;width:51.3px;height:12.5px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Tick <b>vw_fact_sales</b> and the other tables. Leave <b>orders</b> unticked.</span></li><li><b>2</b><span>Check the preview.</span></li><li><b>3</b><span>Click <b>Transform Data</b>, not Load.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The view already holds every order plus sales and cost amounts, so loading <code>orders</code> too would duplicate it. Transform Data lets you clean first.</p></div>
+      <div class="tip">Tick: channels, customer_feedback, orders_h1, orders_h2, products, regions, targets_wide.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 05</span> Understand it</div><h2>Import vs DirectQuery</h2>
+  <p class="lead">The MySQL connector offers Import only, so you will not see this choice today. SQL Server shows it on the server screen.</p></header>
+  <div class="cbody"><table class="tbl sm"><tr><th></th><th>Import</th><th>DirectQuery</th></tr><tr><td>Where the data sits</td><td>Copied into the .pbix file</td><td>Stays in the database</td></tr><tr><td>Speed</td><td>Very fast</td><td>Depends on the database</td></tr><tr><td>Freshness</td><td>As of the last Refresh</td><td>Queried live</td></tr><tr><td>DAX and Power Query</td><td>Everything</td><td>Some limits</td></tr><tr><td>Choose it when</td><td>Most reports (start here)</td><td>Huge or must-be-live data</td></tr></table></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 8</div><h2>Meet the Power Query Editor</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:17.493%;width:11.510%;height:27.697%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:3.542%;top:6.025%;width:73.021%;height:10.496%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:19.688%;top:17.979%;width:62.604%;height:3.207%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:84.167%;top:34.014%;width:14.271%;height:7.775%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:6.025%;width:3.021%;height:8.066%&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_08_pq.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_08_pq.png" alt="Meet the Power Query Editor"><i class="mk in" style="left:1.8px;top:80.2px;width:98.5px;height:127.1px"><b>1</b></i><i class="mk" style="left:30.3px;top:27.6px;width:625.1px;height:48.2px"><b>2</b></i><i class="mk" style="left:168.5px;top:82.5px;width:535.9px;height:14.7px"><b>3</b></i><i class="mk" style="left:720.5px;top:156.0px;width:122.2px;height:35.7px"><b>4</b></i><i class="mk in" style="left:1.8px;top:27.6px;width:25.9px;height:37.0px"><b>5</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Queries</b>: one per table.</span></li><li><b>2</b><span><b>Ribbon</b>: cleaning tools.</span></li><li><b>3</b><span><b>Formula bar</b>: the M code of this step.</span></li><li><b>4</b><span><b>Applied steps</b>: your recipe. Click ✕ to undo one.</span></li><li><b>5</b><span><b>Close & Apply</b> when finished.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Power Query records every action as a step and replays it at each Refresh. The source database is never changed.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 9</div><h2>Unpivot the targets table</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:514px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:14.062%;top:21.963%;width:10.417%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:19.427%;top:64.140%;width:14.740%;height:2.527%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_09_unpivot_menu.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:0.0px">
+          <img src="shots/d5_09_unpivot_menu.png" alt="Unpivot the targets table"><i class="mk" style="left:165.1px;top:138.2px;width:122.3px;height:15.9px"><b>1</b></i><i class="mk" style="left:228.1px;top:403.5px;width:173.0px;height:15.9px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Open <b>targets_wide</b> and right-click the <b>region_name</b> header.</span></li><li><b>2</b><span>Click <b>Unpivot Other Columns</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Month names are column headers. Charts and relationships need months as <i>values</i> in one column. “Other columns” also works when July is added later.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 10</div><h2>Check the unpivot</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:13.958%;top:21.963%;width:30.833%;height:2.721%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:84.271%;top:41.788%;width:13.906%;height:2.721%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_10_unpivot_done.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_10_unpivot_done.png" alt="Check the unpivot"><i class="mk" style="left:119.5px;top:100.8px;width:263.9px;height:12.5px"><b>1</b></i><i class="mk" style="left:721.4px;top:191.7px;width:119.0px;height:12.5px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Now 3 columns: region, Attribute, Value.</span></li><li><b>2</b><span>A new step was recorded.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>One row per region per month: 8 regions × 6 months = <b>48 rows</b>. This “long” shape is what Power BI works best with.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 11</div><h2>Look at the dirty data</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:250px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:24.479%;top:24.781%;width:10.417%;height:20.408%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:34.948%;top:24.781%;width:10.365%;height:20.408%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:45.417%;top:24.781%;width:10.312%;height:20.408%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_11_dirty.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_11_dirty.png" alt="Look at the dirty data"><i class="mk" style="left:209.5px;top:113.7px;width:89.2px;height:93.6px"><b>1</b></i><i class="mk" style="left:299.2px;top:113.7px;width:88.7px;height:93.6px"><b>2</b></i><i class="mk" style="left:388.8px;top:113.7px;width:88.3px;height:93.6px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Names: extra spaces and mixed CASE.</span></li><li><b>2</b><span>City: mixed case and <b>null</b> (empty).</span></li><li><b>3</b><span>Rating: also has a null.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Power BI treats “dhaka” and “ Dhaka” as different text in places, and messy labels split your totals. Open <b>customer_feedback</b> and find the problems first.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 12</div><h2>Trim, then Capitalize</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:250px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:7.656%;top:2.915%;width:4.427%;height:2.721%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:38.333%;top:6.220%;width:2.396%;height:7.580%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:39.896%;top:22.255%;width:8.021%;height:2.235%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:39.896%;top:19.631%;width:8.021%;height:2.235%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_12_format.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_12_format.png" alt="Trim, then Capitalize"><i class="mk" style="left:65.5px;top:13.4px;width:37.9px;height:12.5px"><b>1</b></i><i class="mk" style="left:328.1px;top:28.5px;width:20.5px;height:34.8px"><b>2</b></i><i class="mk" style="left:341.5px;top:102.1px;width:68.7px;height:10.3px"><b>3</b></i><i class="mk" style="left:341.5px;top:90.1px;width:68.7px;height:10.3px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Select name and city (Ctrl+click), open <b>Transform</b>.</span></li><li><b>2</b><span>Open <b>Format</b>.</span></li><li><b>3</b><span>Click <b>Trim</b>.</span></li><li><b>4</b><span>Open Format again: <b>Capitalize Each Word</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Trim removes spaces at both ends. Capitalize makes “SYLHET” and “sylhet” the same word: Sylhet.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 13</div><h2>Clean text</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:250px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:24.479%;top:24.781%;width:20.833%;height:20.408%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:84.271%;top:42.760%;width:13.906%;height:6.803%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_13_trimmed.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_13_trimmed.png" alt="Clean text"><i class="mk" style="left:209.5px;top:113.7px;width:178.3px;height:93.6px"><b>1</b></i><i class="mk" style="left:721.4px;top:196.2px;width:119.0px;height:31.2px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Spaces gone, names consistent.</span></li><li><b>2</b><span>Two new steps: Trimmed, Capitalized.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>You can click any earlier step to see the data as it was. That is your audit trail.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 14</div><h2>Replace nulls</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:45.092%;width:15.260%;height:3.110%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:51.020%;width:15.260%;height:3.110%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.250%;top:61.808%;width:4.375%;height:3.207%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_14_replace.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_14_replace.png" alt="Replace nulls"><i class="mk" style="left:247.4px;top:206.9px;width:130.6px;height:14.3px"><b>1</b></i><i class="mk" style="left:247.4px;top:234.1px;width:130.6px;height:14.3px"><b>2</b></i><i class="mk" style="left:524.3px;top:283.6px;width:37.5px;height:14.7px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Value to find: <code>null</code>.</span></li><li><b>2</b><span>Replace with: <code>Unknown</code>.</span></li><li><b>3</b><span>Click <b>OK</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Select the <b>city</b> column, then Transform → Replace Values. A blank shows as “(Blank)” in charts; “Unknown” is honest and readable. We leave the null rating: inventing a number would change the average.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 15</div><h2>Remove duplicate rows</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:514px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:12.292%;top:21.963%;width:1.458%;height:2.332%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:13.854%;top:69.193%;width:7.240%;height:2.332%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_15_dedup_menu.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:0.0px">
+          <img src="shots/d5_15_dedup_menu.png" alt="Remove duplicate rows"><i class="mk" style="left:144.3px;top:138.2px;width:17.1px;height:14.7px"><b>1</b></i><i class="mk" style="left:162.6px;top:435.3px;width:85.0px;height:14.7px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click the small <b>table icon</b>.</span></li><li><b>2</b><span>Click <b>Remove Duplicates</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Duplicates count the same feedback twice. The table icon compares the <i>whole row</i>; a column header would compare only that column.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 16</div><h2>8 rows became 6</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:13.958%;top:24.781%;width:41.771%;height:17.979%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:84.271%;top:38.873%;width:13.906%;height:13.120%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:97.765%;width:7.187%;height:2.235%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_16_dedup_done.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_16_dedup_done.png" alt="8 rows became 6"><i class="mk" style="left:119.5px;top:113.7px;width:357.6px;height:82.5px"><b>1</b></i><i class="mk" style="left:721.4px;top:178.3px;width:119.0px;height:60.2px"><b>2</b></i><i class="mk in" style="left:1.8px;top:448.5px;width:61.5px;height:10.3px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>The clean rows.</span></li><li><b>2</b><span>The steps, in order.</span></li><li><b>3</b><span>The row count at the bottom.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Always check the row count after removing data, so you know exactly what you removed.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 17</div><h2>Give everything a friendly name</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:21.574%;width:11.354%;height:23.615%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:84.167%;top:26.433%;width:14.271%;height:2.721%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_17_renamed.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_17_renamed.png" alt="Give everything a friendly name"><i class="mk in" style="left:1.8px;top:99.0px;width:97.2px;height:108.3px"><b>1</b></i><i class="mk" style="left:720.5px;top:121.3px;width:122.2px;height:12.5px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Double-click each query and rename it.</span></li><li><b>2</b><span>Or type it in the <b>Name</b> box.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>These names appear in the report and in every formula. Use <b>Sales, Product, Region, Channel, Targets, Feedback, Orders_H1, Orders_H2</b>. In Targets, double-click the headers: Attribute → <b>Month</b>, Value → <b>Target</b>.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 05</span> Understand it</div><h2>Append vs Merge</h2>
+  <p class="lead">Ask: do I need more rows, or more columns?</p></header>
+  <div class="cbody"><div class="cards"><div class="card"><h3>Append = stack rows</h3><p>Same columns, more rows. Like SQL <code>UNION ALL</code>.<br>January–June orders + July–December orders.</p></div><div class="card"><h3>Merge = add columns</h3><p>Match on a key, bring columns across. Like SQL <code>JOIN</code>.<br>Targets + region_id from Region.</p></div></div></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 18</div><h2>Append the two half-year tables</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:250px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:69.062%;top:8.746%;width:6.979%;height:2.138%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:70.833%;top:14.189%;width:7.812%;height:2.041%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_18_append_menu.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_18_append_menu.png" alt="Append the two half-year tables"><i class="mk" style="left:591.2px;top:40.1px;width:59.7px;height:9.8px"><b>1</b></i><i class="mk" style="left:606.3px;top:65.1px;width:66.9px;height:9.4px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>With Orders_H1 selected: <b>Home → Append Queries</b>.</span></li><li><b>2</b><span>Choose <b>Append Queries as New</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>“As New” keeps the two originals untouched and creates a combined query.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 19</div><h2>Choose the two tables</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:49.563%;width:15.260%;height:3.110%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:56.754%;width:15.260%;height:3.110%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.250%;top:62.196%;width:4.375%;height:3.110%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_19_append_dialog.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_19_append_dialog.png" alt="Choose the two tables"><i class="mk" style="left:247.4px;top:227.4px;width:130.6px;height:14.3px"><b>1</b></i><i class="mk" style="left:247.4px;top:260.4px;width:130.6px;height:14.3px"><b>2</b></i><i class="mk" style="left:524.3px;top:285.3px;width:37.5px;height:14.3px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>First table: <b>Orders_H1</b>.</span></li><li><b>2</b><span>Second table: <b>Orders_H2</b>.</span></li><li><b>3</b><span>Click <b>OK</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Columns are matched by name, so both tables must use the same column names.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 20</div><h2>Check the append</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:19.688%;top:17.979%;width:17.812%;height:3.207%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:97.765%;width:8.125%;height:2.235%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.208%;top:45.190%;width:11.354%;height:2.624%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_20_append_done.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_20_append_done.png" alt="Check the append"><i class="mk" style="left:168.5px;top:82.5px;width:152.5px;height:14.7px"><b>1</b></i><i class="mk in" style="left:1.8px;top:448.5px;width:69.5px;height:10.3px"><b>2</b></i><i class="mk in" style="left:1.8px;top:207.3px;width:97.2px;height:12.0px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>The formula: <code>Table.Combine</code>.</span></li><li><b>2</b><span><b>659 rows</b>.</span></li><li><b>3</b><span>The new query. Rename it <b>Orders_All</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>659 is the number of orders in the full year, the same as the Sales view. That proves nothing was lost.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 21</div><h2>Merge: add region_id to Targets</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:742px;height:560px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:29.010%;top:27.405%;width:5.781%;height:15.355%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:45.773%;width:15.260%;height:3.207%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:33.698%;top:50.340%;width:5.990%;height:15.355%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.906%;top:69.971%;width:21.094%;height:3.110%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.250%;top:82.119%;width:4.375%;height:3.207%&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_21_merge_dialog.png" title="Click to zoom">
+        <div class="layer" style="width:1396.4px;height:748.4px;left:-349.1px;top:-94.5px">
+          <img src="shots/d5_21_merge_dialog.png" alt="Merge: add region_id to Targets"><i class="mk" style="left:405.1px;top:205.1px;width:80.7px;height:114.9px"><b>1</b></i><i class="mk" style="left:403.6px;top:342.5px;width:213.1px;height:24.0px"><b>2</b></i><i class="mk" style="left:470.5px;top:376.7px;width:83.6px;height:114.9px"><b>3</b></i><i class="mk" style="left:403.6px;top:523.6px;width:294.5px;height:23.3px"><b>4</b></i><i class="mk" style="left:855.3px;top:614.5px;width:61.1px;height:24.0px"><b>5</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>region_name</b> in Targets.</span></li><li><b>2</b><span>Pick the <b>Region</b> table.</span></li><li><b>3</b><span>Click <b>region_name</b> in Region.</span></li><li><b>4</b><span>Join kind: <b>Left Outer</b>.</span></li><li><b>5</b><span>Click <b>OK</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Select Targets, then Home → Merge Queries. Left Outer keeps every target row even if a region has no match. The green tick says 48 of 48 matched.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 22</div><h2>Open the merged column</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:250px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:54.583%;top:22.157%;width:1.146%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:45.417%;top:22.157%;width:10.417%;height:3.596%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_22_merged.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_22_merged.png" alt="Open the merged column"><i class="mk" style="left:467.2px;top:101.7px;width:9.8px;height:8.9px"><b>1</b></i><i class="mk" style="left:388.8px;top:101.7px;width:89.2px;height:16.5px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click the <b>expand</b> icon (two arrows).</span></li><li><b>2</b><span>Region is a table inside each cell.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A merge brings the whole matching row. You now choose which columns you actually want.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 23</div><h2>Keep only the key</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:367px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:35.417%;top:34.500%;width:8.854%;height:1.652%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:34.792%;top:45.190%;width:13.646%;height:1.749%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:45.781%;top:49.660%;width:3.958%;height:2.721%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_23_expand.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-61.1px">
+          <img src="shots/d5_23_expand.png" alt="Keep only the key"><i class="mk" style="left:415.8px;top:217.1px;width:103.9px;height:10.4px"><b>1</b></i><i class="mk" style="left:408.4px;top:284.3px;width:160.2px;height:11.0px"><b>2</b></i><i class="mk" style="left:537.4px;top:312.4px;width:46.5px;height:17.1px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Tick only <b>region_id</b>.</span></li><li><b>2</b><span>Untick <b>Use original column name as prefix</b>.</span></li><li><b>3</b><span>Click <b>OK</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The key is all the model needs to connect Targets to Region. Extra copied columns make a bigger, confusing model.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 24</div><h2>Remove columns you do not need</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:276px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:55.937%;top:21.963%;width:10.208%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:62.813%;top:26.336%;width:3.333%;height:2.430%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_24_remove_col.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_24_remove_col.png" alt="Remove columns you do not need"><i class="mk" style="left:478.8px;top:100.8px;width:87.4px;height:11.6px"><b>1</b></i><i class="mk" style="left:537.7px;top:120.8px;width:28.5px;height:11.1px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Right-click the relationship column <b>workshop_sales.orders</b>.</span></li><li><b>2</b><span>Click <b>Remove</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The connector adds these “Value/Table” columns automatically. Do this in <b>Product, Region and Channel</b>.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 25</div><h2>Do not load helper tables</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:428px" data-full="&lt;i class=&quot;mk in&quot; style=&quot;left:1.562%;top:30.515%;width:9.792%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.729%;top:43.149%;width:12.448%;height:2.527%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_25_disable_load.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:0.0px">
+          <img src="shots/d5_25_disable_load.png" alt="Do not load helper tables"><i class="mk in" style="left:18.3px;top:192.0px;width:114.9px;height:15.9px"><b>1</b></i><i class="mk" style="left:67.3px;top:271.5px;width:146.1px;height:15.9px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Right-click <b>Orders_H1</b>.</span></li><li><b>2</b><span>Untick <b>Enable load</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Repeat for <b>Orders_H2</b> and <b>Orders_All</b>. They were practice for Append; loading them would store the same sales again. Their names turn <i>italic</i>.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 05</span> Understand it</div><h2>Where does the cleaning belong?</h2>
+  <p class="lead">Rule of thumb: clean as close to the source as you can, calculate as late as you must.</p></header>
+  <div class="cbody"><table class="tbl sm"><tr><th>Do it in</th><th>Good for</th><th>Example</th></tr><tr><td><b>SQL / database</b></td><td>Filtering, joins, logic other reports also need</td><td>the view vw_fact_sales</td></tr><tr><td><b>Power Query</b></td><td>Shaping and cleaning for this report</td><td>trim, unpivot, append</td></tr><tr><td><b>DAX</b></td><td>Numbers that react to filters</td><td>Profit Margin</td></tr></table></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 05</span> Step 26</div><h2>Close & Apply</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk in&quot; style=&quot;left:0.417%;top:6.220%;width:2.604%;height:7.580%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d5_26_close_apply.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d5_26_close_apply.png" alt="Close &amp; Apply"><i class="mk in" style="left:3.6px;top:28.5px;width:22.3px;height:34.8px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>Close & Apply</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Runs all the steps and loads the result into the model. Then save your file (Ctrl+S).</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide dark"><div class="section">
+  <div class="big-num">06</div><h2>Data modelling</h2><p class="lead">Arrange tables as a star so every filter and total is correct.</p>
+  <div class="topics"><span>Fact & dimension</span><span>Star schema</span><span>Relationships</span><span>Calendar</span><span>Sort by column</span></div>
+</div></section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 06</span> Understand it</div><h2>Fact table and dimension table</h2>
+  <p class="lead">Facts are what happened. Dimensions are who, what, where and when.</p></header>
+  <div class="cbody"><div class="cards"><div class="card"><h3>Fact: Sales</h3><p>One row per event (an order). Many rows. Holds numbers you add up and keys that point outward.</p></div><div class="card"><h3>Dimension: Product, Region, Channel, Calendar</h3><p>One row per thing. Few rows. Holds the words you slice by: category, region name, month.</p></div></div></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 27</div><h2>Open Model view</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk in&quot; style=&quot;left:0.417%;top:29.640%;width:1.771%;height:3.887%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:29.323%;top:44.315%;width:15.208%;height:36.346%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:10.781%;top:64.626%;width:15.260%;height:21.088%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:38.281%;top:9.232%;width:5.312%;height:7.775%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_01_modelview.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d6_01_modelview.png" alt="Open Model view"><i class="mk in" style="left:3.6px;top:136.0px;width:15.2px;height:17.8px"><b>1</b></i><i class="mk" style="left:251.0px;top:203.3px;width:130.2px;height:166.7px"><b>2</b></i><i class="mk" style="left:92.3px;top:296.5px;width:130.6px;height:96.7px"><b>3</b></i><i class="mk" style="left:327.7px;top:42.4px;width:45.5px;height:35.7px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click the <b>Model view</b> icon.</span></li><li><b>2</b><span><b>Sales</b>: the fact table.</span></li><li><b>3</b><span><b>Product</b>: a dimension.</span></li><li><b>4</b><span><b>Manage relationships</b> lists all links.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Model view shows how tables connect. Power BI already detected relationships from matching key names. Always check them.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 28</div><h2>Make a calendar table</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:441px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:50.417%;top:9.232%;width:2.292%;height:7.775%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_02_newtable_btn.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d6_02_newtable_btn.png" alt="Make a calendar table"><i class="mk" style="left:431.6px;top:42.4px;width:19.6px;height:35.7px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>New table</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Time calculations (year to date, last month) need a table with <i>every</i> date, with no gaps. Sales dates alone have gaps.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 29</div><h2>Type the calendar formula</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:379px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:52.760%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_03_calendar_dax.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-80.2px">
+          <img src="shots/d6_03_calendar_dax.png" alt="Type the calendar formula"><i class="mk" style="left:70.0px;top:92.7px;width:451.6px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Calendar =
+ADDCOLUMNS ( CALENDAR ( DATE(2025,1,1), DATE(2025,12,31) ),
+    &quot;Year&quot;, YEAR([Date]), &quot;MonthNo&quot;, MONTH([Date]),
+    &quot;Month&quot;, FORMAT([Date], &quot;MMM&quot;), &quot;Quarter&quot;, &quot;Q&quot; &amp; QUARTER([Date]) )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Paste the DAX below.</span></li><li><b>2</b><span>Click the <b>✓</b> to confirm.</span></li></ol>
+      <div class="why"><h4>Why</h4><p><code>CALENDAR</code> makes one row per day; <code>ADDCOLUMNS</code> adds Year, month number, month name and quarter.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 30</div><h2>Calendar table created</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:82.188%;top:34.500%;width:17.292%;height:2.915%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_04_calendar_done.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d6_04_calendar_done.png" alt="Calendar table created"><i class="mk" style="left:703.5px;top:158.3px;width:148.0px;height:13.4px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Calendar</b> appears in the Data pane.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A table made with DAX is a <b>calculated table</b>. It has 365 rows for 2025.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 06</span> Understand it</div><h2>Relationships, cardinality and direction</h2>
+  </header>
+  <div class="cbody"><table class="tbl sm"><tr><th>Term</th><th>Meaning</th><th>Use</th></tr><tr><td>Relationship</td><td>A line joining a key column in two tables</td><td>Lets one table filter another</td></tr><tr><td>One to many (1:*)</td><td>One product, many orders</td><td>The normal case</td></tr><tr><td>One to one</td><td>One row matches one row</td><td>Rare; often merge instead</td></tr><tr><td>Many to many</td><td>Repeats on both sides</td><td>Avoid until you know why</td></tr><tr><td>Single direction</td><td>Dimension filters fact</td><td>Default: predictable</td></tr><tr><td>Both directions</td><td>Filters flow both ways</td><td>Can give surprising totals</td></tr></table></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 31</div><h2>Check relationships</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:827px;height:560px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:23.698%;top:13.800%;width:10.260%;height:3.887%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:23.698%;top:24.295%;width:52.604%;height:21.574%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:35.312%;top:13.800%;width:6.354%;height:3.887%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_05_manage_rel.png" title="Click to zoom">
+        <div class="layer" style="width:1221.8px;height:654.8px;left:-190.9px;top:-50.9px">
+          <img src="shots/d6_05_manage_rel.png" alt="Check relationships"><i class="mk" style="left:289.5px;top:90.4px;width:125.4px;height:25.5px"><b>1</b></i><i class="mk" style="left:289.5px;top:159.1px;width:642.7px;height:141.3px"><b>2</b></i><i class="mk" style="left:431.5px;top:90.4px;width:77.6px;height:25.5px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>New relationship</b> to add one.</span></li><li><b>2</b><span>The four detected links.</span></li><li><b>3</b><span><b>Autodetect</b> searches again.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Home → Manage relationships. You want Sales → Channel, Product, Region and Targets → Region, all many-to-one and Active.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 32</div><h2>Connect Sales to Calendar</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:609px;height:560px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:29.219%;top:18.756%;width:20.781%;height:2.915%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:41.823%;top:23.324%;width:6.198%;height:11.856%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:29.219%;top:42.274%;width:20.781%;height:2.915%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:29.219%;top:47.036%;width:6.302%;height:11.662%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:29.219%;top:62.682%;width:41.562%;height:6.414%&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:61.302%;top:90.282%;width:4.010%;height:3.887%&quot;&gt;&lt;b&gt;6&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_06_new_rel.png" title="Click to zoom">
+        <div class="layer" style="width:1168.7px;height:626.3px;left:-280.0px;top:-48.7px">
+          <img src="shots/d6_06_new_rel.png" alt="Connect Sales to Calendar"><i class="mk" style="left:341.5px;top:117.5px;width:242.9px;height:18.3px"><b>1</b></i><i class="mk" style="left:488.8px;top:146.1px;width:72.4px;height:74.3px"><b>2</b></i><i class="mk" style="left:341.5px;top:264.8px;width:242.9px;height:18.3px"><b>3</b></i><i class="mk" style="left:341.5px;top:294.6px;width:73.7px;height:73.0px"><b>4</b></i><i class="mk" style="left:341.5px;top:392.6px;width:485.7px;height:40.2px"><b>5</b></i><i class="mk" style="left:716.4px;top:565.5px;width:46.9px;height:24.3px"><b>6</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>From table: <b>Sales</b>.</span></li><li><b>2</b><span>Click the <b>order_date</b> column.</span></li><li><b>3</b><span>To table: <b>Calendar</b>.</span></li><li><b>4</b><span>Click the <b>Date</b> column.</span></li><li><b>5</b><span>Many to one (*:1), <b>Single</b>.</span></li><li><b>6</b><span>Click <b>Save</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Now choosing a month in Calendar filters the orders of that month.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 33</div><h2>Arrange the star</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:364px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:32.448%;top:45.190%;width:8.125%;height:19.436%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:32.448%;top:24.295%;width:8.125%;height:12.925%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:15.937%;top:35.471%;width:8.542%;height:36.832%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:51.667%;top:35.569%;width:5.000%;height:9.427%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:35.521%;top:36.929%;width:1.719%;height:8.746%&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_07_star.png" title="Click to zoom">
+        <div class="layer" style="width:1074.2px;height:575.7px;left:0.0px;top:-139.9px">
+          <img src="shots/d6_07_star.png" alt="Arrange the star"><i class="mk" style="left:348.6px;top:260.2px;width:87.3px;height:111.9px"><b>1</b></i><i class="mk" style="left:348.6px;top:139.9px;width:87.3px;height:74.4px"><b>2</b></i><i class="mk" style="left:171.2px;top:204.2px;width:91.8px;height:212.0px"><b>3</b></i><i class="mk" style="left:555.0px;top:204.8px;width:53.7px;height:54.3px"><b>4</b></i><i class="mk" style="left:381.6px;top:212.6px;width:18.5px;height:50.4px"><b>5</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Sales</b> in the middle.</span></li><li><b>2</b><span><b>Calendar</b>.</span></li><li><b>3</b><span><b>Channel</b> and <b>Product</b>.</span></li><li><b>4</b><span><b>Region</b> (also filters Targets).</span></li><li><b>5</b><span>“1” and “*” show the direction of the link.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Drag the tables. A star is easy to read, fast, and makes DAX short. Feedback has no key to Sales, so it stands alone.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 34</div><h2>Mark it as the date table</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:84.375%;top:29.155%;width:7.292%;height:2.624%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:32.396%;top:9.038%;width:5.104%;height:8.163%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_09_mark_date.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d6_09_mark_date.png" alt="Mark it as the date table"><i class="mk" style="left:722.2px;top:133.8px;width:62.4px;height:12.0px"><b>1</b></i><i class="mk" style="left:277.3px;top:41.5px;width:43.7px;height:37.5px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>In Table view select <b>Calendar</b>.</span></li><li><b>2</b><span>Click <b>Mark as date table</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>This tells Power BI which column is the real date, so time functions behave correctly.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 35</div><h2>Choose the date column</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:550px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:25.052%;top:32.167%;width:4.896%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:24.531%;top:40.233%;width:19.479%;height:3.790%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:66.094%;top:85.228%;width:4.010%;height:3.887%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_10_mark_dialog.png" title="Click to zoom">
+        <div class="layer" style="width:1199.6px;height:642.9px;left:-218.7px;top:-50.0px">
+          <img src="shots/d6_10_mark_dialog.png" alt="Choose the date column"><i class="mk" style="left:300.5px;top:206.8px;width:58.7px;height:16.2px"><b>1</b></i><i class="mk" style="left:294.3px;top:258.7px;width:233.7px;height:24.4px"><b>2</b></i><i class="mk" style="left:792.9px;top:548.0px;width:48.1px;height:25.0px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Switch <b>On</b>.</span></li><li><b>2</b><span>Date column: <b>Date</b>.</span></li><li><b>3</b><span><b>Save</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Power BI checks that the dates are unique with no gaps, then says “Validated successfully”.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 36</div><h2>Sort Month by MonthNo</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:45.677%;top:9.427%;width:4.323%;height:7.580%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:46.094%;top:25.364%;width:5.052%;height:3.984%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_11_sort.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d6_11_sort.png" alt="Sort Month by MonthNo"><i class="mk" style="left:391.0px;top:43.2px;width:37.0px;height:34.8px"><b>1</b></i><i class="mk" style="left:394.6px;top:116.4px;width:43.2px;height:18.3px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Select Month, then <b>Sort by column</b>.</span></li><li><b>2</b><span>Choose <b>MonthNo</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Text sorts A–Z (Apr, Aug, Dec…). Sorting by the number gives Jan, Feb, Mar.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 06</span> Step 37</div><h2>Tidy the model for report users</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:347px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:16.771%;top:67.055%;width:5.365%;height:1.361%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:18.333%;top:79.592%;width:11.771%;height:3.013%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d6_08_hide.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-111.5px">
+          <img src="shots/d6_08_hide.png" alt="Tidy the model for report users"><i class="mk" style="left:143.6px;top:307.6px;width:45.9px;height:6.2px"><b>1</b></i><i class="mk" style="left:156.9px;top:365.1px;width:100.8px;height:13.8px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Right-click a key column such as <b>product_id</b>.</span></li><li><b>2</b><span>Click <b>Hide in report view</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>ID columns are for relationships, not for charts. Hide all the <code>_id</code> columns so users only see useful fields.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide dark"><div class="section">
+  <div class="big-num">07</div><h2>DAX basics</h2><p class="lead">Write the measures and columns that answer business questions.</p>
+  <div class="topics"><span>Column vs measure</span><span>SUM & COUNT</span><span>SUMX</span><span>IF & SWITCH</span><span>DIVIDE</span><span>CALCULATE</span><span>Time</span><span>RELATED</span></div>
+</div></section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 07</span> Understand it</div><h2>DAX in one minute</h2>
+  <p class="lead">DAX = Data Analysis Expressions. Pattern: Name = FUNCTION ( Table[column] )</p></header>
+  <div class="cbody"><table class="tbl sm"><tr><th>Operator</th><th>Symbols</th><th>Example</th></tr><tr><td>Arithmetic</td><td>+ − * /</td><td>Sales[quantity] * Sales[unit_price]</td></tr><tr><td>Comparison</td><td>= &lt; &gt; &lt;= &gt;= &lt;&gt;</td><td>Sales[quantity] &gt;= 10</td></tr><tr><td>Text join</td><td>&amp;</td><td>"Q" &amp; QUARTER([Date])</td></tr><tr><td>List</td><td>IN</td><td>Region[region_name] IN {"Dhaka","Sylhet"}</td></tr><tr><td>Logic</td><td>AND &amp;&amp; · OR || · NOT</td><td>AND is true only if both are; OR if either is</td></tr></table></div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 07</span> Understand it</div><h2>Calculated column vs measure</h2>
+  </header>
+  <div class="cbody"><table class="tbl sm"><tr><th></th><th>Calculated column</th><th>Measure</th></tr><tr><td>Calculated</td><td>Row by row, at Refresh</td><td>When a visual asks</td></tr><tr><td>Stored</td><td>Yes, makes the file bigger</td><td>No</td></tr><tr><td>Changes with slicers</td><td>No</td><td>Yes</td></tr><tr><td>Use for</td><td>Labels to slice by: Bulk / Retail</td><td>Totals, ratios, averages</td></tr></table><div class="drill"><b>Drill:</b> column or measure? 1) Profit margin % &nbsp; 2) Order size label &nbsp; 3) Orders this month<details><summary>Show answers</summary>1) Measure &nbsp; 2) Column &nbsp; 3) Measure</details></div></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 38</div><h2>Create a measure</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:441px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:24.896%;top:9.232%;width:2.292%;height:7.775%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_01_newmeasure_btn.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_01_newmeasure_btn.png" alt="Create a measure"><i class="mk" style="left:213.1px;top:42.4px;width:19.6px;height:35.7px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Select the <b>Sales</b> table, then click <b>New measure</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The measure is stored in the selected table. For each measure on the next slides: New measure, paste, Enter.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 39</div><h2>SUM: Total Sales</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_02_total_sales.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_02_total_sales.png" alt="SUM: Total Sales"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Total Sales = SUM ( Sales[sales_amount] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Adds one column. This is the base for many other measures.</p></div>
+      <div class="tip">Check: <b>28,079,610</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 40</div><h2>SUM: Total Cost</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_03_cost.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_03_cost.png" alt="SUM: Total Cost"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Total Cost = SUM ( Sales[cost_amount] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Same function, different column.</p></div>
+      <div class="tip">Check: <b>19,538,240</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 41</div><h2>Measures that use measures</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_04_profit.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_04_profit.png" alt="Measures that use measures"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Profit = [Total Sales] - [Total Cost]</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Reuse measures: fix a rule once and everything follows.</p></div>
+      <div class="tip">Check: <b>8,541,370</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 42</div><h2>DIVIDE: Profit Margin</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_05_margin.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_05_margin.png" alt="DIVIDE: Profit Margin"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Profit Margin = DIVIDE ( [Profit], [Total Sales], 0 )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p><code>DIVIDE</code> returns 0 (your third value) instead of an error when the bottom is zero.</p></div>
+      <div class="tip">Check: <b>30.42% after formatting</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 43</div><h2>COUNTROWS: Orders</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_06_orders.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_06_orders.png" alt="COUNTROWS: Orders"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Orders = COUNTROWS ( Sales )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Counts rows of a table. One row = one order.</p></div>
+      <div class="tip">Check: <b>659</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 44</div><h2>AVERAGE: Avg Order Value</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_07_avg.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_07_avg.png" alt="AVERAGE: Avg Order Value"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Avg Order Value = AVERAGE ( Sales[sales_amount] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The typical size of an order.</p></div>
+      <div class="tip">Check: <b>about 42,609</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 07</span> Understand it</div><h2>The six measures to build in the lab</h2>
+  <p class="lead">You have just built all six. The next slides go further.</p></header>
+  <div class="cbody"><table class="tbl sm"><tr><th>#</th><th>Measure</th><th>Question it answers</th></tr><tr><td>1</td><td>Total Sales</td><td>How much did we sell?</td></tr><tr><td>2</td><td>Total Cost</td><td>What did it cost?</td></tr><tr><td>3</td><td>Profit</td><td>What did we keep?</td></tr><tr><td>4</td><td>Profit Margin</td><td>How much of each taka is profit?</td></tr><tr><td>5</td><td>Orders</td><td>How many orders?</td></tr><tr><td>6</td><td>Avg Order Value</td><td>How big is a typical order?</td></tr></table></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 45</div><h2>MIN</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_08_min.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_08_min.png" alt="MIN"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Min Order = MIN ( Sales[sales_amount] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The smallest order.</p></div>
+      <div class="tip">Check: <b>860</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 46</div><h2>MAX</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_09_max.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_09_max.png" alt="MAX"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Max Order = MAX ( Sales[sales_amount] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The largest order.</p></div>
+      <div class="tip">Check: <b>271,600</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 47</div><h2>COUNT</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_10_count.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_10_count.png" alt="COUNT"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Order IDs = COUNT ( Sales[order_id] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Counts non-blank values in a column. <code>COUNTROWS</code> counts rows of a table.</p></div>
+      <div class="tip">Check: <b>659</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 48</div><h2>DISTINCTCOUNT</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_11_distinct.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_11_distinct.png" alt="DISTINCTCOUNT"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Products Sold = DISTINCTCOUNT ( Sales[product_id] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Counts each different value once: how many products sold at least once.</p></div>
+      <div class="tip">Check: <b>13</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 49</div><h2>SUMX and the X functions</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_12_sumx.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_12_sumx.png" alt="SUMX and the X functions"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Sales SUMX =
+SUMX ( Sales, Sales[quantity] * Sales[unit_price] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>X functions work row by row, then add. Use them when the number is not stored in one column. AVERAGEX, MINX, MAXX work the same way.</p></div>
+      <div class="tip">Check: <b>28,079,610, the same as Total Sales</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 50</div><h2>CALCULATE: change the filter</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_13_calculate.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_13_calculate.png" alt="CALCULATE: change the filter"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Online Sales =
+CALCULATE ( [Total Sales], Channel[channel_name] = &quot;Online&quot; )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The most important DAX function: it works out a measure under a filter you choose.</p></div>
+      <div class="tip">Check: <b>12,711,940</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 51</div><h2>REMOVEFILTERS: share of total</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_14_all.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_14_all.png" alt="REMOVEFILTERS: share of total"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Sales Share =
+DIVIDE ( [Total Sales],
+    CALCULATE ( [Total Sales], REMOVEFILTERS () ) )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The bottom ignores all filters, so each region or product shows its part of the whole.</p></div>
+      <div class="tip">Check: <b>100% with nothing filtered</b></div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 52</div><h2>Year to date</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_15_ytd.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_15_ytd.png" alt="Year to date"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Sales YTD = TOTALYTD ( [Total Sales], &#x27;Calendar&#x27;[Date] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A running total from 1 January. This is why we built a Calendar table.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 53</div><h2>Previous month</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:5.469%;top:20.214%;width:1.562%;height:2.915%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_16_prev.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_16_prev.png" alt="Previous month"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i><i class="mk" style="left:46.8px;top:92.7px;width:13.4px;height:13.4px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">Sales Last Month =
+CALCULATE ( [Total Sales],
+    DATEADD ( &#x27;Calendar&#x27;[Date], -1, MONTH ) )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula in the <b>formula bar</b>.</span></li><li><b>2</b><span>Press <b>✓</b> or Enter.</span></li></ol>
+      <div class="why"><h4>Why</h4><p><code>DATEADD</code> shifts the dates back one month.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 54</div><h2>Month-over-month growth</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:294px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:67.969%;height:3.110%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:20.365%;top:10.010%;width:8.385%;height:2.624%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_17_mom.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_17_mom.png" alt="Month-over-month growth"><i class="mk" style="left:70.0px;top:92.7px;width:581.8px;height:14.3px"><b>1</b></i><i class="mk" style="left:174.3px;top:45.9px;width:71.8px;height:12.0px"><b>2</b></i>
+        </div>
+      </div>
+      <pre class="dax">MoM Growth =
+DIVIDE ( [Total Sales] - [Sales Last Month], [Sales Last Month] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>The finished formula.</span></li><li><b>2</b><span>Set <b>Format</b> to Percentage.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Change divided by the old value. Create <i>Sales Last Month</i> first, because this measure uses it.</p></div>
+      <div class="tip">Check: filtered to December it is about <b>56%</b>.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 55</div><h2>Formatting a measure</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:339px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:93.646%;top:32.070%;width:5.573%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:18.333%;top:13.411%;width:1.458%;height:2.527%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_18_format_pct.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d7_18_format_pct.png" alt="Formatting a measure"><i class="mk" style="left:801.6px;top:147.1px;width:47.7px;height:11.6px"><b>1</b></i><i class="mk" style="left:156.9px;top:61.5px;width:12.5px;height:11.6px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click the measure name in the Data pane.</span></li><li><b>2</b><span>Click the <b>%</b> button.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Formatting on the measure applies in every visual. Do the same for Profit Margin and MoM Growth. Never format numbers as text in DAX just to make them look nice.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 56</div><h2>Create a calculated column</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:13.646%;top:4.665%;width:4.479%;height:2.721%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:26.302%;top:9.232%;width:2.500%;height:7.775%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_19_newcolumn_btn.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_19_newcolumn_btn.png" alt="Create a calculated column"><i class="mk" style="left:116.8px;top:21.4px;width:38.3px;height:12.5px"><b>1</b></i><i class="mk" style="left:225.1px;top:42.4px;width:21.4px;height:35.7px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>In Table view open <b>Table tools</b>.</span></li><li><b>2</b><span>Click <b>New column</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Use a column when you want a value on every row, to filter or group by.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 57</div><h2>A row-by-row column</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_19_col_profit.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_19_col_profit.png" alt="A row-by-row column"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i>
+        </div>
+      </div>
+      <pre class="dax">Line Profit = Sales[sales_amount] - Sales[cost_amount]</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula; the new column fills every row.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Profit for each order.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 58</div><h2>IF: two choices</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_20_col_if.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_20_col_if.png" alt="IF: two choices"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i>
+        </div>
+      </div>
+      <pre class="dax">Order Type = IF ( Sales[quantity] &gt;= 10, &quot;Bulk&quot;, &quot;Retail&quot; )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula; the new column fills every row.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>IF ( test, value if true, value if false ).</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 59</div><h2>SWITCH: many choices</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_21_col_switch.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_21_col_switch.png" alt="SWITCH: many choices"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i>
+        </div>
+      </div>
+      <pre class="dax">Order Band = SWITCH ( TRUE (),
+    Sales[sales_amount] &gt;= 100000, &quot;High&quot;,
+    Sales[sales_amount] &gt;= 25000, &quot;Medium&quot;, &quot;Low&quot; )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula; the new column fills every row.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Tests run top to bottom; the first true one wins. Much clearer than nested IFs.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 60</div><h2>RELATED: bring a value from the one side</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_22_col_related.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_22_col_related.png" alt="RELATED: bring a value from the one side"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i>
+        </div>
+      </div>
+      <pre class="dax">Category = RELATED ( Product[category] )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula; the new column fills every row.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>From Sales (many) look up to Product (one). It works only because of the relationship.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 07</span> Step 61</div><h2>RELATEDTABLE: count the many side</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:321px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:8.177%;top:20.214%;width:65.781%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d7_23_col_relatedtable.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d7_23_col_relatedtable.png" alt="RELATEDTABLE: count the many side"><i class="mk" style="left:70.0px;top:92.7px;width:563.1px;height:21.4px"><b>1</b></i>
+        </div>
+      </div>
+      <pre class="dax">Orders per Product = COUNTROWS ( RELATEDTABLE ( Sales ) )</pre>
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Type the formula; the new column fills every row.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Create it in the <b>Product</b> table: from one product, look down to all its orders.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide dark"><div class="section">
+  <div class="big-num">08</div><h2>Dashboard design</h2><p class="lead">Build one page that answers a question in ten seconds.</p>
+  <div class="topics"><span>Question first</span><span>Layout</span><span>Right visual</span><span>Titles</span><span>Slicers</span><span>Interactions</span><span>Navigation</span></div>
+</div></section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 08</span> Understand it</div><h2>Start with the question, not the canvas</h2>
+  <p class="lead">Write these three lines before you drag a single visual.</p></header>
+  <div class="cbody"><div class="cards"><div class="card"><h3>Who reads it?</h3><p>A sales manager, on Monday morning.</p></div><div class="card"><h3>What must they decide?</h3><p>Which region and channel need attention.</p></div><div class="card"><h3>Which numbers?</h3><p>Sales, profit, margin, orders; by month, region, channel, product.</p></div></div></div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 08</span> Understand it</div><h2>Visual hierarchy, grid and white space</h2>
+  </header>
+  <div class="cbody"><div class="cards"><div class="card"><h3>Hierarchy</h3><p>The eye starts top-left. Put the headline first, then KPIs, then charts, then detail.</p></div><div class="card"><h3>Grid</h3><p>Align edges. Equal gaps. Same size for equal importance.</p></div><div class="card"><h3>White space</h3><p>Space separates groups. If everything is crowded, nothing stands out.</p></div></div></div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 08</span> Understand it</div><h2>Choose the right visual</h2>
+  </header>
+  <div class="cbody"><table class="tbl sm"><tr><th>Your question</th><th>Use</th><th>Why</th></tr><tr><td>One number?</td><td>Card</td><td>Readable at a glance</td></tr><tr><td>Change over time?</td><td>Line</td><td>The slope shows the trend</td></tr><tr><td>Compare names?</td><td>Bar (sorted)</td><td>Long labels fit</td></tr><tr><td>Compare a few groups?</td><td>Column</td><td>Heights compare easily</td></tr><tr><td>Exact values?</td><td>Table / matrix</td><td>Precise look-up</td></tr><tr><td>Let the reader filter?</td><td>Slicer</td><td>Visible control</td></tr></table></div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 08</span> Understand it</div><h2>Visuals to avoid, and why</h2>
+  </header>
+  <div class="cbody"><table class="tbl sm"><tr><th>Avoid</th><th>Because</th><th>Use instead</th></tr><tr><td>Pie or donut with many slices</td><td>Angles are hard to compare</td><td>Sorted bar</td></tr><tr><td>3D charts</td><td>Perspective distorts size</td><td>Flat chart</td></tr><tr><td>Two different y-axes</td><td>Suggests links that are not there</td><td>Two charts</td></tr><tr><td>Many gauges</td><td>Much space, little information</td><td>Cards</td></tr><tr><td>Rainbow colours</td><td>Colour stops meaning anything</td><td>One colour + one highlight</td></tr></table></div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 62</div><h2>Know the report canvas</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:441px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:3.490%;top:20.894%;width:70.000%;height:71.914%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:33.042%;width:11.042%;height:26.725%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:88.542%;top:29.155%;width:10.938%;height:38.873%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:80.990%;top:27.017%;width:2.760%;height:3.110%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_01_canvas.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d8_01_canvas.png" alt="Know the report canvas"><i class="mk" style="left:29.9px;top:95.9px;width:599.2px;height:329.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:151.6px;width:94.5px;height:122.6px"><b>2</b></i><i class="mk" style="left:757.9px;top:133.8px;width:93.6px;height:178.3px"><b>3</b></i><i class="mk" style="left:693.3px;top:123.9px;width:23.6px;height:14.3px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Canvas</b>: the page.</span></li><li><b>2</b><span><b>Visualizations</b>: chart types.</span></li><li><b>3</b><span><b>Data</b>: your fields.</span></li><li><b>4</b><span><b>Format</b>: the look of the selected visual.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Pattern for every visual: click an empty spot, pick the visual, tick the fields.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 63</div><h2>Add KPI cards</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:77.240%;top:46.842%;width:1.146%;height:2.138%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:91.146%;top:32.556%;width:1.042%;height:1.555%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:61.710%;width:11.042%;height:5.831%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_02_card_add.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_02_card_add.png" alt="Add KPI cards"><i class="mk" style="left:661.2px;top:214.9px;width:9.8px;height:9.8px"><b>1</b></i><i class="mk" style="left:780.2px;top:149.4px;width:8.9px;height:7.1px"><b>2</b></i><i class="mk" style="left:658.9px;top:283.1px;width:94.5px;height:26.8px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click the <b>Card</b> visual.</span></li><li><b>2</b><span>Tick <b>Total Sales</b>.</span></li><li><b>3</b><span>It appears under <b>Value</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A card shows one headline number.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 64</div><h2>Four KPIs in a row</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:28.280%;width:62.448%;height:9.815%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:77.240%;top:46.842%;width:1.146%;height:2.138%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_03_kpi_done.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_03_kpi_done.png" alt="Four KPIs in a row"><i class="mk" style="left:62.0px;top:129.7px;width:534.6px;height:45.0px"><b>1</b></i><i class="mk" style="left:661.2px;top:214.9px;width:9.8px;height:9.8px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Drag and resize across the top.</span></li><li><b>2</b><span>Same card visual for all four.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Also tick Profit, Profit Margin and Orders. Managers read these first, so they go at the top.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 65</div><h2>Line chart: change over time</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:77.292%;top:36.735%;width:1.042%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:64.140%;width:11.042%;height:11.176%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:41.691%;width:31.302%;height:19.728%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_04_line.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_04_line.png" alt="Line chart: change over time"><i class="mk" style="left:661.6px;top:168.5px;width:8.9px;height:8.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:294.2px;width:94.5px;height:51.3px"><b>2</b></i><i class="mk" style="left:62.0px;top:191.3px;width:267.9px;height:90.5px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Pick <b>Line chart</b>.</span></li><li><b>2</b><span>X-axis: <b>Month</b>. Y-axis: <b>Total Sales</b>.</span></li><li><b>3</b><span>Place it left.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A line shows trend and peaks. Month comes from the <b>Calendar</b> table.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 66</div><h2>Bar chart: compare regions</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:80.938%;top:33.333%;width:1.042%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:64.140%;width:11.042%;height:11.176%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:38.490%;top:41.691%;width:31.198%;height:20.019%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_05_bar.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_05_bar.png" alt="Bar chart: compare regions"><i class="mk" style="left:692.8px;top:152.9px;width:8.9px;height:8.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:294.2px;width:94.5px;height:51.3px"><b>2</b></i><i class="mk" style="left:329.5px;top:191.3px;width:267.1px;height:91.8px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Pick <b>Clustered bar</b>.</span></li><li><b>2</b><span>Y-axis: <b>region_name</b>. X-axis: <b>Total Sales</b>.</span></li><li><b>3</b><span>Place it right.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Horizontal bars keep long names readable and rank Dhaka to Mymensingh at once.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 67</div><h2>Column chart: compare channels</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:82.708%;top:33.333%;width:1.042%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:64.140%;width:11.042%;height:11.176%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:62.293%;width:20.885%;height:26.336%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_06_column.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_06_column.png" alt="Column chart: compare channels"><i class="mk" style="left:708.0px;top:152.9px;width:8.9px;height:8.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:294.2px;width:94.5px;height:51.3px"><b>2</b></i><i class="mk" style="left:62.0px;top:285.8px;width:178.8px;height:120.8px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Pick <b>Clustered column</b>.</span></li><li><b>2</b><span>X: <b>channel_name</b>. Y: <b>Total Sales</b>.</span></li><li><b>3</b><span>Place it bottom left.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Only three groups with short names: columns work well.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 68</div><h2>Table: the detail</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:82.760%;top:46.939%;width:1.042%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:64.140%;width:11.042%;height:11.176%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:28.073%;top:62.293%;width:31.302%;height:26.531%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_07_table.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_07_table.png" alt="Table: the detail"><i class="mk" style="left:708.4px;top:215.3px;width:8.9px;height:8.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:294.2px;width:94.5px;height:51.3px"><b>2</b></i><i class="mk" style="left:240.3px;top:285.8px;width:267.9px;height:121.7px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Pick <b>Table</b>.</span></li><li><b>2</b><span>Tick product_name, Total Sales, Profit Margin.</span></li><li><b>3</b><span>Place it at the bottom.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>When the reader needs exact values, a table beats a chart. Detail goes last.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 69</div><h2>Add a slicer</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:357px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:80.938%;top:46.939%;width:1.042%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:76.979%;top:64.140%;width:11.042%;height:11.176%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:59.323%;top:62.293%;width:10.365%;height:26.531%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_08_slicer.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-89.2px">
+          <img src="shots/d8_08_slicer.png" alt="Add a slicer"><i class="mk" style="left:692.8px;top:215.3px;width:8.9px;height:8.9px"><b>1</b></i><i class="mk" style="left:658.9px;top:294.2px;width:94.5px;height:51.3px"><b>2</b></i><i class="mk" style="left:507.8px;top:285.8px;width:88.7px;height:121.7px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Pick <b>Slicer</b>.</span></li><li><b>2</b><span>Field: <b>Quarter</b>.</span></li><li><b>3</b><span>Narrow, at the edge.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A slicer is a filter the reader can see and use. The Filters pane suits filters you set as the author.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 70</div><h2>Add a headline</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:441px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:44.583%;top:9.232%;width:2.448%;height:7.775%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:10.521%;top:29.543%;width:9.688%;height:18.076%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:33.594%;top:31.390%;width:3.542%;height:3.304%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_09_textbox.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:-17.8px">
+          <img src="shots/d8_09_textbox.png" alt="Add a headline"><i class="mk" style="left:381.6px;top:42.4px;width:21.0px;height:35.7px"><b>1</b></i><i class="mk" style="left:90.1px;top:135.5px;width:82.9px;height:82.9px"><b>2</b></i><i class="mk" style="left:287.6px;top:144.0px;width:30.3px;height:15.2px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Home → <b>Text box</b>.</span></li><li><b>2</b><span>Type the message.</span></li><li><b>3</b><span>Select the text, size <b>20</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>The headline says the conclusion: “Dhaka and Online lead 2025 sales”.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 71</div><h2>Position by numbers</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:707px;height:560px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:77.188%;top:42.760%;width:10.417%;height:19.922%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:77.188%;top:64.334%;width:10.417%;height:17.104%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_10_position.png" title="Click to zoom">
+        <div class="layer" style="width:1414.7px;height:758.2px;left:-707.4px;top:-147.4px">
+          <img src="shots/d8_10_position.png" alt="Position by numbers"><i class="mk" style="left:1092.0px;top:324.2px;width:147.4px;height:151.1px"><b>1</b></i><i class="mk" style="left:1092.0px;top:487.8px;width:147.4px;height:129.7px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Height</b> and <b>Width</b>.</span></li><li><b>2</b><span><b>Horizontal</b> and <b>Vertical</b> = 0.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>With the text box selected: Format → <b>General</b> → Properties. Typing numbers aligns exactly; dragging by hand rarely does.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 72</div><h2>The finished layout</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:486px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:23.324%;width:59.271%;height:4.665%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:28.183%;width:62.448%;height:10.010%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:41.691%;width:62.448%;height:19.922%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:62.196%;width:62.448%;height:26.725%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_11_layout.png" title="Click to zoom">
+        <div class="layer" style="width:1352.7px;height:725.0px;left:-91.6px;top:-162.0px">
+          <img src="shots/d8_11_layout.png" alt="The finished layout"><i class="mk in" style="left:97.9px;top:169.1px;width:801.8px;height:33.8px"><b>1</b></i><i class="mk in" style="left:97.9px;top:204.3px;width:844.7px;height:72.6px"><b>2</b></i><i class="mk in" style="left:97.9px;top:302.2px;width:844.7px;height:144.4px"><b>3</b></i><i class="mk in" style="left:97.9px;top:450.9px;width:844.7px;height:193.7px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>1. Headline.</span></li><li><b>2</b><span>2. KPIs.</span></li><li><b>3</b><span>3. Trend and ranking.</span></li><li><b>4</b><span>4. Detail and slicer.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Top to bottom goes from summary to detail. Related things sit side by side.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 73</div><h2>Titles that say something</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:81.042%;top:38.290%;width:2.604%;height:1.944%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:77.500%;top:56.365%;width:7.917%;height:3.013%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:41.691%;width:31.302%;height:3.984%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_12_title.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d8_12_title.png" alt="Titles that say something"><i class="mk" style="left:693.7px;top:175.7px;width:22.3px;height:8.9px"><b>1</b></i><i class="mk" style="left:663.4px;top:258.6px;width:67.8px;height:13.8px"><b>2</b></i><i class="mk" style="left:62.0px;top:191.3px;width:267.9px;height:18.3px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Format → <b>General</b> → Title.</span></li><li><b>2</b><span>Type the finding in <b>Text</b>.</span></li><li><b>3</b><span>The chart now tells the story.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>“April and December are the peak months” beats “Total Sales by Month”.</p></div>
+      <div class="tip">A typed title does not change with a slicer. Pick Q4 and check it is still true.</div>
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 74</div><h2>Gridlines and snap to grid</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:465px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:24.479%;top:4.665%;width:2.708%;height:3.110%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:9.010%;top:9.038%;width:4.427%;height:2.332%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:9.010%;top:12.051%;width:5.677%;height:2.332%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_13_gridlines.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-24.5px">
+          <img src="shots/d8_13_gridlines.png" alt="Gridlines and snap to grid"><i class="mk" style="left:287.4px;top:29.3px;width:31.8px;height:19.6px"><b>1</b></i><i class="mk" style="left:105.8px;top:56.9px;width:52.0px;height:14.7px"><b>2</b></i><i class="mk" style="left:105.8px;top:75.8px;width:66.6px;height:14.7px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Open <b>View</b>.</span></li><li><b>2</b><span>Tick <b>Gridlines</b>.</span></li><li><b>3</b><span>Tick <b>Snap to grid</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>They help you keep the layout grid: edges line up and gaps stay equal.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 75</div><h2>Colour with a theme</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:465px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:19.896%;top:4.859%;width:3.021%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.625%;top:8.941%;width:30.625%;height:7.289%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:38.438%;top:8.941%;width:7.500%;height:2.041%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_14_theme.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-24.5px">
+          <img src="shots/d8_14_theme.png" alt="Colour with a theme"><i class="mk" style="left:233.6px;top:30.6px;width:35.5px;height:15.9px"><b>1</b></i><i class="mk in" style="left:7.3px;top:56.3px;width:359.5px;height:45.9px"><b>2</b></i><i class="mk" style="left:451.2px;top:56.3px;width:88.0px;height:12.8px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Open <b>Design</b>.</span></li><li><b>2</b><span>Pick a theme.</span></li><li><b>3</b><span>Or <b>Customize theme</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>A theme colours every visual consistently. Keep one main colour; use a second only to draw attention. Check the contrast.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 76</div><h2>Use the slicer</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:489px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:59.375%;top:70.360%;width:2.083%;height:2.138%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:28.183%;width:62.448%;height:10.010%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_15_slicer_q4.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-122.3px">
+          <img src="shots/d8_15_slicer_q4.png" alt="Use the slicer"><i class="mk" style="left:697.0px;top:442.7px;width:24.5px;height:13.5px"><b>1</b></i><i class="mk" style="left:85.0px;top:177.3px;width:733.1px;height:63.0px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>Q4</b>.</span></li><li><b>2</b><span>Every visual updates.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Sales become 8.15M and orders 203: measures recalculate under the filter. Click Q4 again to clear.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 77</div><h2>Control interactions</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:459px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:38.229%;top:4.859%;width:3.229%;height:2.527%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk in&quot; style=&quot;left:0.521%;top:8.746%;width:4.271%;height:7.969%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:22.292%;top:59.475%;width:5.104%;height:2.721%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_16_interactions.png" title="Click to zoom">
+        <div class="layer" style="width:856.0px;height:458.8px;left:0.0px;top:0.0px">
+          <img src="shots/d8_16_interactions.png" alt="Control interactions"><i class="mk" style="left:327.2px;top:22.3px;width:27.6px;height:11.6px"><b>1</b></i><i class="mk in" style="left:4.5px;top:40.1px;width:36.6px;height:36.6px"><b>2</b></i><i class="mk" style="left:190.8px;top:272.9px;width:43.7px;height:12.5px"><b>3</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Select a chart, open <b>Format</b>.</span></li><li><b>2</b><span>Click <b>Edit interactions</b>.</span></li><li><b>3</b><span>On other visuals choose filter, highlight or none.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>By default a click on one chart changes the others. Turn that off where it confuses (for example a KPI that must stay total). Click Edit interactions again to finish.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 78</div><h2>Add a second page</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:383px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:21.042%;top:92.809%;width:2.500%;height:4.470%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_17_newpage.png" title="Click to zoom">
+        <div class="layer" style="width:1712.0px;height:917.5px;left:0.0px;top:-535.0px">
+          <img src="shots/d8_17_newpage.png" alt="Add a second page"><i class="mk" style="left:360.2px;top:851.5px;width:42.8px;height:41.0px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Click <b>+</b> (the new page tab appears).</span></li></ol>
+      <div class="why"><h4>Why</h4><p>One page, one question. Put deeper detail on another page.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 79</div><h2>Add page navigation</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:465px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:9.792%;top:4.665%;width:2.292%;height:2.721%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:38.958%;top:8.941%;width:2.812%;height:8.358%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:39.062%;top:57.920%;width:8.854%;height:3.887%&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:48.438%;top:58.601%;width:8.229%;height:3.790%&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_18_navigator.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-24.5px">
+          <img src="shots/d8_18_navigator.png" alt="Add page navigation"><i class="mk" style="left:114.9px;top:29.3px;width:26.9px;height:17.1px"><b>1</b></i><i class="mk" style="left:457.3px;top:56.3px;width:33.0px;height:52.6px"><b>2</b></i><i class="mk" style="left:458.6px;top:364.4px;width:103.9px;height:24.5px"><b>3</b></i><i class="mk" style="left:568.6px;top:368.7px;width:96.6px;height:23.8px"><b>4</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span><b>Insert</b>.</span></li><li><b>2</b><span><b>Buttons</b>.</span></li><li><b>3</b><span><b>Navigator</b>.</span></li><li><b>4</b><span><b>Page navigator</b>.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>It builds one button per page and keeps them up to date when you rename or add pages.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 80</div><h2>Navigation ready</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:489px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:7.240%;top:23.324%;width:29.219%;height:17.493%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_19_navigator_done.png" title="Click to zoom">
+        <div class="layer" style="width:1173.9px;height:629.2px;left:0.0px;top:-122.3px">
+          <img src="shots/d8_19_navigator_done.png" alt="Navigation ready"><i class="mk" style="left:85.0px;top:146.7px;width:343.0px;height:110.1px"><b>1</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>The page buttons.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Copy it to page 1 too, in the same place. In Desktop use <b>Ctrl+click</b> to follow a button.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide step">
+  <header><div class="kicker"><span class="num">DAY 08</span> Step 81</div><h2>The Filters pane</h2></header>
+  <div class="grid">
+    <div class="col">
+      <div class="shot" style="width:856px;height:487px" data-full="&lt;i class=&quot;mk&quot; style=&quot;left:74.792%;top:20.700%;width:1.146%;height:2.138%&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/i&gt;&lt;i class=&quot;mk&quot; style=&quot;left:63.646%;top:31.293%;width:12.552%;height:21.380%&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/i&gt;" data-src="shots/d8_20_filters.png" title="Click to zoom">
+        <div class="layer" style="width:1141.3px;height:611.7px;left:-285.3px;top:-107.0px">
+          <img src="shots/d8_20_filters.png" alt="The Filters pane"><i class="mk" style="left:853.6px;top:126.6px;width:13.1px;height:13.1px"><b>1</b></i><i class="mk" style="left:726.4px;top:191.4px;width:143.3px;height:130.8px"><b>2</b></i>
+        </div>
+      </div>
+      
+    </div>
+    <aside>
+      <h4>What to click</h4><ol><li><b>1</b><span>Open or close the pane with the arrows.</span></li><li><b>2</b><span>Filters for this page or all pages.</span></li></ol>
+      <div class="why"><h4>Why</h4><p>Use it for fixed rules such as “only 2025”. Hide it from readers if slicers are enough.</p></div>
+      
+    </aside>
+  </div>
+</section>
+<section class="slide concept">
+  <header><div class="kicker"><span class="num">DAY 08</span> Understand it</div><h2>Design review checklist</h2>
+  <p class="lead">Click each line to tick it. Swap reports with a partner and check each other.</p></header>
+  <div class="cbody"><ul class="check">
+<li>Can a stranger say the main message in 10 seconds?</li><li>Are the most important numbers top-left?</li>
+<li>Do edges and gaps line up?</li><li>Is every visual needed for the question?</li>
+<li>Do titles state findings, and stay true when filtered?</li><li>One main colour, readable contrast?</li>
+<li>Are numbers formatted (%, thousands)?</li><li>Are ID columns hidden?</li>
+<li>Do slicers and clicks behave as expected?</li><li>Did a classmate try it without your help?</li></ul></div>
+</section>
+<section class="slide dark"><div class="section">
+  <h2>Your turn</h2>
+  <p class="lead">Rebuild the report from an empty file without looking. Then add one page that answers: <b>which product category earns the best margin?</b></p>
+  <p class="lead">Compare with <a href="workshop_practical.pbix">workshop_practical.pbix</a>.</p>
+</div></section>
+</div></div>
+<script>
+document.addEventListener('click', ev => {
+  const open = document.querySelector('.zoom');
+  if (open) return open.remove();
+  const s = ev.target.closest('.shot');
+  if (s) document.body.insertAdjacentHTML('beforeend', `<div class="zoom"><div><img src="${s.dataset.src}" alt="">${s.dataset.full}</div></div>`);
+  const li = ev.target.closest('.check li');
+  if (li) li.classList.toggle('done');
+});
+addEventListener('keydown', ev => {
+  const open = document.querySelector('.zoom');
+  if (open) { ev.stopImmediatePropagation(); ev.preventDefault(); open.remove(); }
+}, true);
+addEventListener('hashchange', () => location.reload());
+</script>
+<script src="../assets/deck.js"></script>
+</body>
+</html>
